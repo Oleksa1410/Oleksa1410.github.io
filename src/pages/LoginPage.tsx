@@ -31,7 +31,8 @@ export function LoginPage() {
           <h1>
             Гроші сім’ї —
             <br />
-            на одній сторінці.
+            <span className="headline-accent">на одній сторінці</span>
+            <span className="headline-dot">.</span>
           </h1>
           <p>
             Записуйте доходи й витрати, ставте місячні ліміти та дивіться, куди
@@ -72,7 +73,7 @@ export function LoginPage() {
           </li>
           <li>
             <ShieldCheck size={18} />
-            <span>Вхід за запрошенням і захист даних у Neon</span>
+            <span>Вхід за запрошенням і захист даних</span>
           </li>
         </ul>
       </aside>

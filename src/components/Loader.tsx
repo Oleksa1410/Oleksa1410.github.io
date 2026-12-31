@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
+import { Logo } from './Logo'
 
 export function Loader({ label = 'Завантаження…' }: { label?: string }) {
   return (
@@ -12,11 +13,11 @@ export function Loader({ label = 'Завантаження…' }: { label?: stri
 export function FullScreenLoader({ label }: { label?: string }) {
   return (
     <div className="loader-full">
-      <div className="loader-card">
-        <span className="brand-mark" aria-hidden="true">
-          <LoaderCircle className="spin" size={22} />
-        </span>
-        <Loader label={label ?? 'Готуємо ваш бюджет…'} />
+      <div className="loader-shell">
+        <Logo />
+        <div className="loader-card">
+          <Loader label={label ?? 'Готуємо ваш бюджет…'} />
+        </div>
       </div>
     </div>
   )

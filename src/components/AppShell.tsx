@@ -1,21 +1,20 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  Archive,
   ArrowLeftRight,
   CreditCard,
   LayoutDashboard,
-  LogOut,
   Moon,
   Plus,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Sun,
   Target,
   Tags,
   Users,
 } from 'lucide-react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useTheme } from '../lib/theme'
 import { useAuth } from '../state/AuthContext'
 import { useData } from '../state/DataContext'
@@ -34,7 +33,7 @@ const mainNav = [
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { member, user, signOut } = useAuth()
+  const { member, user } = useAuth()
   const {
     loading,
     refreshing,
@@ -43,34 +42,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     refresh,
     clearError,
   } = useData()
-  const navigate = useNavigate()
   const [theme, toggleTheme] = useTheme()
   const [quickAddOpen, setQuickAddOpen] = useState(false)
 
   const displayName = member?.display_name || user?.name || 'Користувач'
   const roleLabel = member?.role === 'owner' ? 'Власник' : 'Учасник'
 
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login', { replace: true })
-  }
-
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-top">
+      <header className="topbar">
+        <div className="topbar-inner">
           <Link to="/" className="brand-link" aria-label="На головну">
             <Logo />
           </Link>
-          <button
-            type="button"
-            className="btn btn-primary btn-block sidebar-add"
-            onClick={() => setQuickAddOpen(true)}
-          >
-            <Plus size={18} />
-            Додати операцію
-          </button>
-          <nav className="sidebar-nav" aria-label="Основна навігація">
+
+          <nav className="topbar-nav" aria-label="Основна навігація">
             {mainNav.map((item) => {
               const Icon = item.icon
               return (
@@ -88,57 +74,58 @@ export function AppShell({ children }: { children: ReactNode }) {
               )
             })}
           </nav>
-        </div>
 
-        <div className="sidebar-bottom">
-          <div className="sidebar-status">
-            <span className={refreshing ? 'status-dot syncing' : 'status-dot'} />
-            <span>
-              {refreshing
-                ? 'Оновлюємо дані…'
-                : 'Дані синхронізуються з Neon'}
-            </span>
-          </div>
-          <div className="sidebar-user">
-            <Link to="/settings" className="sidebar-user-link">
-              <Avatar name={displayName} size="md" />
-              <span className="sidebar-user-copy">
-                <strong>{displayName}</strong>
-                <small>{roleLabel}</small>
+          <div className="topbar-actions">
+            <span
+              className="topbar-status"
+              role="status"
+              aria-live="polite"
+              title="Стан синхронізації даних"
+            >
+              <span
+                className={refreshing ? 'status-dot syncing' : 'status-dot'}
+              />
+              <span className="topbar-status-label">
+                {refreshing ? 'Оновлюємо…' : 'Синхронізовано'}
               </span>
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => void refresh()}
+              aria-label="Оновити дані"
+              title="Оновити дані"
+            >
+              <RefreshCw size={17} className={refreshing ? 'spin' : ''} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
+              title={theme === 'dark' ? 'Світла тема' : 'Темна тема'}
+            >
+              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary topbar-add"
+              onClick={() => setQuickAddOpen(true)}
+            >
+              <Plus size={17} />
+              <span>Додати операцію</span>
+            </button>
+            <Link
+              to="/settings"
+              className="topbar-user"
+              aria-label={`Профіль: ${displayName}`}
+              title={`${displayName} · ${roleLabel}`}
+            >
+              <Avatar name={displayName} size="sm" />
             </Link>
-            <div className="sidebar-user-actions">
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => void refresh()}
-                aria-label="Оновити дані"
-                title="Оновити дані"
-              >
-                <RefreshCw size={17} className={refreshing ? 'spin' : ''} />
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
-                title={theme === 'dark' ? 'Світла тема' : 'Темна тема'}
-              >
-                {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => void handleSignOut()}
-                aria-label="Вийти з акаунта"
-                title="Вийти"
-              >
-                <LogOut size={17} />
-              </button>
-            </div>
           </div>
         </div>
-      </aside>
+      </header>
 
       <div className="app-main">
         <header className="mobile-topbar">
@@ -228,8 +215,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
 
           <footer className="app-footer">
-            <Archive size={14} aria-hidden="true" />
-            <span>Сімейний бюджет · зберігається у вашому Neon</span>
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>Сімейний бюджет · приватно для вашої родини</span>
           </footer>
         </main>
       </div>

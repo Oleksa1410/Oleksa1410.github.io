@@ -340,8 +340,7 @@ export function DashboardPage() {
       <div className="dashboard-footnote">
         <CircleDollarSign size={16} aria-hidden="true" />
         <span>
-          Дані зберігаються в Neon і доступні лише учасникам вашого
-          сімейного бюджету.
+          Дані доступні лише учасникам вашого сімейного бюджету.
         </span>
       </div>
 

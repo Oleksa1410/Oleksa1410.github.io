@@ -76,7 +76,8 @@ export function JoinPage() {
           <h1>
             Вас запрошено
             <br />
-            до сімейного бюджету.
+            <span className="headline-accent">до сімейного бюджету</span>
+            <span className="headline-dot">.</span>
           </h1>
           <p>
             Створіть акаунт і приєднайтеся до спільного обліку. Усі доходи,
