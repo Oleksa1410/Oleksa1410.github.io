@@ -18,6 +18,9 @@ dist-ssr
 # Neon CLI local project context
 .neon
 
+# Local secret-bearing env files (public .env.production stays tracked)
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

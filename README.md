@@ -2,8 +2,8 @@
 
 Веб-застосунок для спільного обліку сімейного бюджету: доходи, витрати, категорії, місячні ліміти й учасники родини. Працює як статичний сайт на GitHub Pages, а дані та вхід забезпечує Neon.
 
-**Сайт:** https://oleksa1410.github.io/oleksiuk/  
-**Репозиторій:** https://github.com/Oleksa1410/oleksiuk
+**Сайт:** https://oleksa1410.github.io/  
+**Репозиторій:** https://github.com/Oleksa1410/Oleksa1410.github.io
 
 ## Можливості
 
@@ -78,7 +78,7 @@ npm run preview    # локальний перегляд production-збірки
 
 ## Розгортання
 
-Workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) збирає сайт і публікує `dist/` на GitHub Pages після кожного push у `main`.
+Workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) збирає сайт і публікує `dist/` на GitHub Pages після кожного push у `main`. Репозиторій має ім'я `Oleksa1410.github.io` — це GitHub Pages **user site**, тому сайт віддається в корені `https://oleksa1410.github.io/`.
 
 Для безкоштовного GitHub Pages репозиторій має бути **публічним**: приватні репозиторії з Pages доступні лише на платних планах GitHub. У налаштуваннях репозиторію: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
