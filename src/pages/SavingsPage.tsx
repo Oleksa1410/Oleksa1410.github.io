@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
 import {
   CalendarClock,
-  Flag,
   Pencil,
   PiggyBank,
   Plus,
-  Target,
   Trash2,
   Wallet,
 } from 'lucide-react'
@@ -16,8 +14,10 @@ import { EmptyState } from '../components/EmptyState'
 import { GoalFormModal } from '../components/GoalFormModal'
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/Toast'
+import { CURRENCY_META, formatCurrency } from '../lib/currency'
 import { formatDate, formatDay, todayISO } from '../lib/dates'
-import { formatMoney, percent } from '../lib/format'
+import { percent } from '../lib/format'
+import { pluralizeUk } from '../lib/plural'
 import { savingsOverview, sortSavingsContributions } from '../lib/savings'
 import type {
   SavingsContribution,
@@ -62,6 +62,9 @@ export function SavingsPage() {
   )
 
   const today = todayISO()
+  const deletedContributionCurrency = contributionToDelete
+    ? goalsById.get(contributionToDelete.goal_id)?.currency ?? 'UAH'
+    : 'UAH'
 
   const openGoalForm = (goal: SavingsGoal | null) => {
     setEditingGoal(goal)
@@ -76,7 +79,7 @@ export function SavingsPage() {
   const handleDeleteGoal = async () => {
     if (!goalToDelete) return
     await deleteSavingsGoal(goalToDelete.id)
-    push('Ціль видалено')
+    push('Скарбничку видалено')
   }
 
   const handleDeleteContribution = async () => {
@@ -89,8 +92,8 @@ export function SavingsPage() {
     <>
       <PageHeader
         eyebrow="Накопичення"
-        title="Цілі"
-        subtitle="Відкладайте кошти на конкретні речі й бачте, скільки вже зібрано до кожної цілі."
+        title="Скарбнички"
+        subtitle="Відкладайте кошти на конкретні речі в гривнях, доларах, євро або злотих — і бачте, скільки вже зібрано."
         actions={
           <button
             type="button"
@@ -98,51 +101,56 @@ export function SavingsPage() {
             onClick={() => openGoalForm(null)}
           >
             <Plus size={18} />
-            Додати ціль
+            Додати скарбничку
           </button>
         }
       />
 
-      {overview.totalGoals > 0 && (
-        <section className="summary-strip" aria-label="Підсумки накопичень">
-          <div className="summary-item income">
-            <span className="summary-icon" aria-hidden="true">
-              <PiggyBank size={18} />
-            </span>
-            <div>
-              <span>Відкладено</span>
-              <strong>{formatMoney(overview.saved)}</strong>
-            </div>
-          </div>
-          <div className="summary-item">
-            <span className="summary-icon" aria-hidden="true">
-              <Flag size={18} />
-            </span>
-            <div>
-              <span>Загальна ціль</span>
-              <strong>{formatMoney(overview.target)}</strong>
-            </div>
-          </div>
-          <div className="summary-item expense">
-            <span className="summary-icon" aria-hidden="true">
-              <Target size={18} />
-            </span>
-            <div>
-              <span>Залишилось зібрати</span>
-              <strong>{formatMoney(overview.remaining)}</strong>
-            </div>
-          </div>
-          <div className="summary-item">
-            <span className="summary-icon" aria-hidden="true">
-              <CalendarClock size={18} />
-            </span>
-            <div>
-              <span>Досягнуті цілі</span>
-              <strong>
-                {overview.completedGoals} / {overview.totalGoals}
-              </strong>
-            </div>
-          </div>
+      {overview.currencies.length > 0 && (
+        <section
+          className="savings-currency-grid"
+          aria-label="Підсумки за валютами"
+        >
+          {overview.currencies.map((item) => (
+            <article
+              className="panel savings-currency-card"
+              key={item.currency}
+            >
+              <div className="savings-currency-head">
+                <span className="savings-currency-code">
+                  {item.currency}
+                </span>
+                <span className="savings-currency-name">
+                  {CURRENCY_META[item.currency].name}
+                </span>
+                <span className="badge">
+                  {pluralizeUk(
+                    item.activeGoals,
+                    'активна',
+                    'активні',
+                    'активних',
+                  )}{' '}
+                  · {item.completedGoals} заповнено
+                </span>
+              </div>
+              <div className="savings-currency-value">
+                <strong>{formatCurrency(item.saved, item.currency)}</strong>
+                <span>з {formatCurrency(item.target, item.currency)}</span>
+              </div>
+              <div className="progress-track">
+                <span
+                  className="progress-fill"
+                  style={{ width: `${Math.min(100, item.progress)}%` }}
+                />
+              </div>
+              <div className="savings-currency-foot">
+                <span>{percent(item.progress)}</span>
+                <span>
+                  Залишилось {formatCurrency(item.remaining, item.currency)}
+                </span>
+              </div>
+            </article>
+          ))}
         </section>
       )}
 
@@ -150,8 +158,8 @@ export function SavingsPage() {
         <div className="panel">
           <EmptyState
             icon={<PiggyBank size={24} />}
-            title="Цілей ще немає"
-            text="Створіть ціль для відпустки, техніки, подушки безпеки або будь-чого іншого. Потім додавайте внески й дивіться, як наближаєтеся до суми."
+            title="Скарбничок ще немає"
+            text="Створіть скарбничку для відпустки, техніки, подушки безпеки або будь-чого іншого. Потім додавайте внески й дивіться, як наближаєтеся до суми."
             action={
               <button
                 type="button"
@@ -159,13 +167,13 @@ export function SavingsPage() {
                 onClick={() => openGoalForm(null)}
               >
                 <Plus size={17} />
-                Створити першу ціль
+                Створити першу скарбничку
               </button>
             }
           />
         </div>
       ) : (
-        <section className="savings-grid" aria-label="Цілі накопичення">
+        <section className="savings-grid" aria-label="Скарбнички">
           {overview.rows.map((row) => {
             const {
               goal,
@@ -199,6 +207,7 @@ export function SavingsPage() {
                     <span className={overdue ? 'overdue' : ''}>
                       <CalendarClock size={13} aria-hidden="true" />
                       {deadline}
+                      <em>{goal.currency}</em>
                     </span>
                   </div>
                   <div className="savings-card-tools">
@@ -206,7 +215,7 @@ export function SavingsPage() {
                       type="button"
                       className="icon-btn"
                       onClick={() => openGoalForm(goal)}
-                      aria-label={`Редагувати ціль ${goal.name}`}
+                      aria-label={`Редагувати скарбничку ${goal.name}`}
                       title="Редагувати"
                     >
                       <Pencil size={16} />
@@ -215,7 +224,7 @@ export function SavingsPage() {
                       type="button"
                       className="icon-btn icon-btn-danger"
                       onClick={() => setGoalToDelete(goal)}
-                      aria-label={`Видалити ціль ${goal.name}`}
+                      aria-label={`Видалити скарбничку ${goal.name}`}
                       title="Видалити"
                     >
                       <Trash2 size={16} />
@@ -226,8 +235,10 @@ export function SavingsPage() {
                 {goal.note && <p className="savings-note">{goal.note}</p>}
 
                 <div className="savings-amounts">
-                  <strong>{formatMoney(saved)}</strong>
-                  <span>з {formatMoney(goal.target_amount)}</span>
+                  <strong>{formatCurrency(saved, goal.currency)}</strong>
+                  <span>
+                    з {formatCurrency(goal.target_amount, goal.currency)}
+                  </span>
                 </div>
 
                 <div className="progress-track savings-progress-track">
@@ -244,12 +255,15 @@ export function SavingsPage() {
                   <span>{percent(progress)}</span>
                   {completed ? (
                     <span className="badge badge-success">
-                      Ціль досягнута
-                      {over > 0 ? ` · +${formatMoney(over)}` : ''}
+                      Скарбничку заповнено
+                      {over > 0
+                        ? ` · +${formatCurrency(over, goal.currency)}`
+                        : ''}
                     </span>
                   ) : (
                     <span className="savings-remaining">
-                      Ще {formatMoney(Math.max(remaining, 0))}
+                      Ще{' '}
+                      {formatCurrency(Math.max(remaining, 0), goal.currency)}
                     </span>
                   )}
                 </div>
@@ -285,9 +299,9 @@ export function SavingsPage() {
       <div className="page-note savings-note">
         <Wallet size={16} aria-hidden="true" />
         <span>
-          Внески в цілі — це окремий облік відкладених коштів. Вони не
-          змінюють доходи й витрати місяця; ви завжди бачите, скільки
-          залишилося до кожної цілі.
+          Внески у скарбнички — це окремий облік відкладених коштів. Вони не
+          змінюють доходи й витрати місяця. Підсумки за різними валютами
+          показуються окремо, без перерахунку за курсом.
         </span>
       </div>
 
@@ -296,15 +310,18 @@ export function SavingsPage() {
           <div className="panel-head">
             <div>
               <h2>Історія рухів</h2>
-              <p>Усі внески та зняття за цілями — від найсвіжіших.</p>
+              <p>
+                Усі внески та зняття зі скарбничок — від найсвіжіших.
+              </p>
             </div>
             <span className="badge">
-              {history.length} {history.length === 1 ? 'рух' : 'рухів'}
+              {pluralizeUk(history.length, 'рух', 'рухи', 'рухів')}
             </span>
           </div>
           <div className="savings-history-list">
             {history.map((item) => {
               const goal = goalsById.get(item.goal_id)
+              const currency = goal?.currency ?? 'UAH'
               return (
                 <div className="savings-history-row" key={item.id}>
                   <CategoryIcon
@@ -316,7 +333,7 @@ export function SavingsPage() {
                     size="sm"
                   />
                   <div className="savings-history-copy">
-                    <strong>{goal?.name ?? 'Видалена ціль'}</strong>
+                    <strong>{goal?.name ?? 'Видалена скарбничка'}</strong>
                     <span>
                       {formatDay(item.occurred_on)}
                       {item.note ? ` · ${item.note}` : ''}
@@ -330,8 +347,10 @@ export function SavingsPage() {
                     }
                   >
                     {item.type === 'deposit'
-                      ? formatMoney(item.amount, { sign: 'always' })
-                      : formatMoney(-item.amount)}
+                      ? formatCurrency(item.amount, currency, {
+                          sign: 'always',
+                        })
+                      : formatCurrency(-item.amount, currency)}
                   </strong>
                   <button
                     type="button"
@@ -364,10 +383,10 @@ export function SavingsPage() {
 
       <ConfirmDialog
         open={goalToDelete !== null}
-        title="Видалити ціль?"
+        title="Видалити скарбничку?"
         message={
           goalToDelete
-            ? `Ціль «${goalToDelete.name}» та всю її історію рухів буде видалено. Цю дію не можна скасувати.`
+            ? `Скарбничку «${goalToDelete.name}» та всю її історію рухів буде видалено. Цю дію не можна скасувати.`
             : ''
         }
         confirmLabel="Видалити"
@@ -380,7 +399,7 @@ export function SavingsPage() {
         title="Видалити рух коштів?"
         message={
           contributionToDelete
-            ? `Рух на ${formatMoney(contributionToDelete.amount)} від ${formatDay(contributionToDelete.occurred_on)} буде видалено. Сума цілі перерахується.`
+            ? `Рух на ${formatCurrency(contributionToDelete.amount, deletedContributionCurrency)} від ${formatDay(contributionToDelete.occurred_on)} буде видалено. Суму скарбнички буде перераховано.`
             : ''
         }
         confirmLabel="Видалити"

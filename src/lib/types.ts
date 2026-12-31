@@ -60,11 +60,13 @@ export interface Budget {
 }
 
 export type SavingsFlow = 'deposit' | 'withdrawal'
+export type CurrencyCode = 'UAH' | 'USD' | 'EUR' | 'PLN'
 
 export interface SavingsGoal {
   id: string
   name: string
   target_amount: number
+  currency: CurrencyCode
   target_date: string | null
   note: string | null
   icon: string
@@ -77,6 +79,7 @@ export interface SavingsGoal {
 export interface SavingsGoalInput {
   name: string
   target_amount: number
+  currency: CurrencyCode
   target_date: string | null
   note: string
   icon: string

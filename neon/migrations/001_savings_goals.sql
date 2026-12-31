@@ -1,4 +1,4 @@
--- Цілі накопичення: окремі внески й зняття коштів із цілі.
+-- Скарбнички: окремі внески й зняття коштів зі скарбнички.
 -- Застосовувати до вже налаштованої бази, де вже є members/auth.user_id().
 -- Скрипт можна запускати повторно.
 
@@ -47,7 +47,7 @@ create trigger savings_goals_touch_updated_at
 before update on public.savings_goals
 for each row execute function public.touch_updated_at();
 
--- Не дає зняти з цілі більше, ніж у ній накопичено.
+-- Не дає зняти зі скарбнички більше, ніж у ній накопичено.
 create or replace function public.savings_contribution_guard()
 returns trigger
 language plpgsql

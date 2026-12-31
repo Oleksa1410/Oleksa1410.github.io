@@ -117,7 +117,10 @@ export function errorMessage(error: unknown): string {
     return 'Введіть ім’я (1–80 символів).'
   }
   if (lower.includes('insufficient_savings')) {
-    return 'На цій цілі недостатньо накопичено для такого зняття.'
+    return 'У цій скарбничці недостатньо накопичено для такого зняття.'
+  }
+  if (lower.includes('goal_currency_locked')) {
+    return 'Валюта скарбнички не змінюється, бо в ній уже є внески.'
   }
   if (
     lower.includes('violates') ||

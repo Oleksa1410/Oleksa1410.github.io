@@ -34,7 +34,9 @@ import {
   formatMonth,
   shiftMonth,
 } from '../lib/dates'
+import { formatCurrency } from '../lib/currency'
 import { formatMoney, percent } from '../lib/format'
+import { pluralizeUk } from '../lib/plural'
 import { savingsOverview } from '../lib/savings'
 import { useAuth } from '../state/AuthContext'
 import { useData } from '../state/DataContext'
@@ -186,44 +188,52 @@ export function DashboardPage() {
 
       <section
         className="panel savings-dashboard-panel"
-        aria-label="Цілі накопичення"
+        aria-label="Скарбнички"
       >
         <div className="panel-head">
           <div>
-            <h2>Цілі накопичення</h2>
+            <h2>Скарбнички</h2>
             <p>Відкладено на конкретні речі — окремо від місячних витрат</p>
           </div>
           <Link to="/savings" className="panel-link">
-            Усі цілі <ArrowRight size={15} />
+            Усі скарбнички <ArrowRight size={15} />
           </Link>
         </div>
 
         {savings.totalGoals === 0 ? (
           <EmptyState
             icon={<PiggyBank size={24} />}
-            title="Цілей накопичення ще немає"
-            text="Створіть ціль на відпустку, техніку чи подушку безпеки — і додавайте внески, щоб бачити прогрес."
+            title="Скарбничок ще немає"
+            text="Створіть скарбничку на відпустку, техніку чи подушку безпеки — і додавайте внески, щоб бачити прогрес."
             action={
               <Link to="/savings" className="btn btn-secondary">
-                Додати ціль
+                Додати скарбничку
               </Link>
             }
           />
         ) : (
           <div className="savings-dashboard">
             <div className="savings-dashboard-summary">
-              <span>Відкладено разом</span>
-              <strong>{formatMoney(savings.saved)}</strong>
-              <div className="progress-track">
-                <span
-                  className="progress-fill"
-                  style={{ width: `${Math.min(100, savings.progress)}%` }}
-                />
+              <span>Відкладено</span>
+              <div className="savings-total-list">
+                {savings.currencies.map((item) => (
+                  <div className="savings-total-row" key={item.currency}>
+                    <strong>
+                      {formatCurrency(item.saved, item.currency)}
+                    </strong>
+                    <small>{item.currency}</small>
+                  </div>
+                ))}
               </div>
               <small>
-                {savings.activeGoals} активних
+                {pluralizeUk(
+                  savings.activeGoals,
+                  'активна',
+                  'активні',
+                  'активних',
+                )}
                 {savings.completedGoals > 0
-                  ? ` · ${savings.completedGoals} досягнуто`
+                  ? ` · ${savings.completedGoals} заповнено`
                   : ''}
               </small>
             </div>
@@ -244,8 +254,11 @@ export function DashboardPage() {
                   <span className="savings-mini-copy">
                     <strong>{row.goal.name}</strong>
                     <small>
-                      {formatMoney(row.saved)} з{' '}
-                      {formatMoney(row.goal.target_amount)}
+                      {formatCurrency(row.saved, row.goal.currency)} з{' '}
+                      {formatCurrency(
+                        row.goal.target_amount,
+                        row.goal.currency,
+                      )}
                     </small>
                   </span>
                   <span className="savings-mini-percent">

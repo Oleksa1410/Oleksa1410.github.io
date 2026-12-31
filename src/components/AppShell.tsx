@@ -27,7 +27,7 @@ const mainNav = [
   { to: '/', label: 'Огляд', icon: LayoutDashboard, end: true, mobile: true },
   { to: '/transactions', label: 'Операції', icon: ArrowLeftRight, mobile: true },
   { to: '/budgets', label: 'Бюджети', icon: Target, mobile: true },
-  { to: '/savings', label: 'Цілі', icon: PiggyBank, mobile: true },
+  { to: '/savings', label: 'Скарбнички', icon: PiggyBank, mobile: true },
   { to: '/categories', label: 'Категорії', icon: Tags, mobile: true },
   { to: '/members', label: 'Учасники', icon: Users, mobile: true },
 ]

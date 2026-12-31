@@ -6,9 +6,10 @@ import {
   CalendarDays,
   StickyNote,
 } from 'lucide-react'
+import { currencySymbol, formatCurrency } from '../lib/currency'
 import { todayISO } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
-import { formatMoney, parseAmount } from '../lib/format'
+import { parseAmount } from '../lib/format'
 import { savedForGoal } from '../lib/savings'
 import { useData } from '../state/DataContext'
 import type { SavingsFlow, SavingsGoal } from '../lib/types'
@@ -39,6 +40,7 @@ export function ContributionFormModal({
   const [error, setError] = useState<string | null>(null)
 
   const saved = goal ? savedForGoal(savingsContributions, goal.id) : 0
+  const currency = goal?.currency ?? 'UAH'
 
   useEffect(() => {
     if (!open) return
@@ -78,7 +80,7 @@ export function ContributionFormModal({
     const rounded = Math.round(parsedAmount * 100) / 100
     if (type === 'withdrawal' && rounded > saved + 0.001) {
       setError(
-        `На цій цілі зараз накопичено лише ${formatMoney(saved)}. Зняти більше не можна.`,
+        `У цій скарбничці зараз накопичено лише ${formatCurrency(saved, currency)}. Зняти більше не можна.`,
       )
       return
     }
@@ -98,8 +100,8 @@ export function ContributionFormModal({
       })
       push(
         type === 'deposit'
-          ? 'Кошти додано до цілі'
-          : 'Кошти знято з цілі',
+          ? 'Кошти додано до скарбнички'
+          : 'Кошти знято зі скарбнички',
       )
       onClose()
     } catch (caught) {
@@ -114,7 +116,7 @@ export function ContributionFormModal({
       open={open}
       onClose={handleClose}
       title={type === 'deposit' ? 'Внести кошти' : 'Зняти кошти'}
-      subtitle={`Ціль «${goal.name}» · накопичено ${formatMoney(saved)}`}
+      subtitle={`Скарбничка «${goal.name}» · накопичено ${formatCurrency(saved, currency)}`}
       size="sm"
       closeOnBackdrop={!busy}
     >
@@ -135,7 +137,7 @@ export function ContributionFormModal({
             onClick={() => switchType('withdrawal')}
             aria-pressed={type === 'withdrawal'}
             disabled={saved <= 0}
-            title={saved <= 0 ? 'На цілі ще немає накопичень' : undefined}
+            title={saved <= 0 ? 'У скарбничці ще немає накопичень' : undefined}
           >
             <ArrowUpRight size={17} />
             Зняти
@@ -145,7 +147,7 @@ export function ContributionFormModal({
         <div className="field">
           <label htmlFor={`${ids}-amount`}>Сума</label>
           <div className="input-with-icon amount-input">
-            <span className="amount-prefix">₴</span>
+            <span className="amount-prefix">{currencySymbol(currency)}</span>
             <input
               id={`${ids}-amount`}
               type="text"
@@ -160,7 +162,8 @@ export function ContributionFormModal({
           </div>
           {type === 'withdrawal' && (
             <p className="form-hint">
-              Доступно до зняття: {formatMoney(Math.max(saved, 0))}
+              Доступно до зняття:{' '}
+              {formatCurrency(Math.max(saved, 0), currency)}
             </p>
           )}
         </div>

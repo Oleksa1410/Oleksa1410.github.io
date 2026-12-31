@@ -13,6 +13,7 @@ import { errorMessage } from '../lib/errors'
 import { createInviteCode } from '../lib/invite'
 import { requireNeon } from '../lib/neon'
 import { useAuth } from './AuthContext'
+import { normalizeCurrency } from '../lib/currency'
 import { sortSavingsContributions } from '../lib/savings'
 import type {
   Budget,
@@ -141,6 +142,7 @@ function normalizeSavingsGoal(row: Record<string, unknown>): SavingsGoal {
     id: String(row.id),
     name: String(row.name),
     target_amount: numberValue(row.target_amount),
+    currency: normalizeCurrency(row.currency),
     target_date: typeof row.target_date === 'string' ? row.target_date : null,
     note: typeof row.note === 'string' ? row.note : null,
     icon: typeof row.icon === 'string' ? row.icon : '🎯',
@@ -493,6 +495,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .insert({
           name: input.name.trim(),
           target_amount: input.target_amount,
+          currency: input.currency,
           target_date: input.target_date,
           note: input.note.trim() || null,
           icon: input.icon,
@@ -515,6 +518,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .update({
           name: input.name.trim(),
           target_amount: input.target_amount,
+          currency: input.currency,
           target_date: input.target_date,
           note: input.note.trim() || null,
           icon: input.icon,

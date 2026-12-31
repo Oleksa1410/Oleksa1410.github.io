@@ -11,6 +11,7 @@ const goal = (overrides: Partial<SavingsGoal> = {}): SavingsGoal => ({
   id: 'goal-1',
   name: 'Відпустка',
   target_amount: 50_000,
+  currency: 'UAH',
   target_date: null,
   note: null,
   icon: '🎯',
@@ -78,13 +79,44 @@ describe('savings calculations', () => {
 
     const overview = savingsOverview(goals, contributions)
     expect(overview).toMatchObject({
-      saved: 18_000,
-      target: 40_000,
-      remaining: 22_000,
       completedGoals: 1,
       activeGoals: 1,
       totalGoals: 2,
     })
-    expect(overview.progress).toBe(45)
+    expect(overview.currencies).toEqual([
+      {
+        currency: 'UAH',
+        saved: 18_000,
+        target: 40_000,
+        remaining: 22_000,
+        progress: 45,
+        totalGoals: 2,
+        completedGoals: 1,
+        activeGoals: 1,
+      },
+    ])
+  })
+
+  it('keeps savings totals separate for each currency', () => {
+    const goals = [
+      goal({ id: 'uah', target_amount: 30_000, currency: 'UAH' }),
+      goal({ id: 'usd', target_amount: 2_000, currency: 'USD' }),
+      goal({ id: 'pln', target_amount: 8_000, currency: 'PLN' }),
+    ]
+    const contributions = [
+      contribution({ id: 'uah-saved', goal_id: 'uah', amount: 12_000 }),
+      contribution({ id: 'usd-saved', goal_id: 'usd', amount: 1_000 }),
+      contribution({ id: 'pln-saved', goal_id: 'pln', amount: 2_000 }),
+    ]
+
+    const overview = savingsOverview(goals, contributions)
+    expect(overview.currencies.map((item) => item.currency)).toEqual([
+      'UAH',
+      'USD',
+      'PLN',
+    ])
+    expect(overview.currencies.map((item) => item.saved)).toEqual([
+      12_000, 1_000, 2_000,
+    ])
   })
 })

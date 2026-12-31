@@ -81,6 +81,8 @@ create table if not exists public.savings_goals (
     check (char_length(btrim(name)) between 1 and 80),
   target_amount numeric(12, 2) not null
     check (target_amount > 0),
+  currency text not null default 'UAH'
+    check (currency in ('UAH', 'USD', 'EUR', 'PLN')),
   target_date date,
   note text
     check (note is null or char_length(note) <= 500),
@@ -320,7 +322,7 @@ create trigger savings_goals_touch_updated_at
 before update on public.savings_goals
 for each row execute function public.touch_updated_at();
 
--- Не дає зняти з цілі більше, ніж у ній накопичено.
+-- Не дає зняти зі скарбнички більше, ніж у ній накопичено.
 create or replace function public.savings_contribution_guard()
 returns trigger
 language plpgsql
@@ -356,6 +358,32 @@ drop trigger if exists savings_contributions_guard on public.savings_contributio
 create trigger savings_contributions_guard
 before insert on public.savings_contributions
 for each row execute function public.savings_contribution_guard();
+
+-- Після першого внеску валюту скарбнички змінювати не можна.
+create or replace function public.savings_goal_currency_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.currency is distinct from old.currency
+     and exists (
+       select 1
+       from public.savings_contributions
+       where goal_id = old.id
+     ) then
+    raise exception 'goal_currency_locked';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists savings_goals_currency_guard on public.savings_goals;
+create trigger savings_goals_currency_guard
+before update of currency on public.savings_goals
+for each row execute function public.savings_goal_currency_guard();
 
 -- ---------------------------------------------------------------------------
 -- RLS
@@ -583,6 +611,7 @@ revoke all on function public.redeem_invite(text) from public;
 revoke all on function public.update_my_name(text) from public;
 revoke all on function public.touch_updated_at() from public;
 revoke all on function public.savings_contribution_guard() from public;
+revoke all on function public.savings_goal_currency_guard() from public;
 
 grant execute on function public.is_member() to authenticated;
 grant execute on function public.is_owner() to authenticated;
@@ -593,6 +622,7 @@ grant execute on function public.redeem_invite(text) to authenticated;
 grant execute on function public.update_my_name(text) to authenticated;
 grant execute on function public.touch_updated_at() to authenticated;
 grant execute on function public.savings_contribution_guard() to authenticated;
+grant execute on function public.savings_goal_currency_guard() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Стартові категорії

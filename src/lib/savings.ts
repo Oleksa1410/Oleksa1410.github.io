@@ -1,5 +1,6 @@
 import { roundMoney } from './budget'
-import type { SavingsContribution, SavingsGoal } from './types'
+import { CURRENCY_CODES } from './currency'
+import type { CurrencyCode, SavingsContribution, SavingsGoal } from './types'
 
 export interface SavingsProgress {
   saved: number
@@ -13,7 +14,8 @@ export interface SavingsGoalRow extends SavingsProgress {
   goal: SavingsGoal
 }
 
-export interface SavingsOverview {
+export interface CurrencySavingsTotals {
+  currency: CurrencyCode
   saved: number
   target: number
   remaining: number
@@ -21,7 +23,14 @@ export interface SavingsOverview {
   totalGoals: number
   completedGoals: number
   activeGoals: number
+}
+
+export interface SavingsOverview {
+  totalGoals: number
+  completedGoals: number
+  activeGoals: number
   rows: SavingsGoalRow[]
+  currencies: CurrencySavingsTotals[]
 }
 
 export function contributionDelta(contribution: SavingsContribution): number {
@@ -105,23 +114,58 @@ export function savingsOverview(
   contributions: SavingsContribution[],
 ): SavingsOverview {
   const rows = savingGoalRows(goals, contributions)
-  const saved = roundMoney(rows.reduce((sum, row) => sum + row.saved, 0))
-  const target = roundMoney(
-    rows.reduce((sum, row) => sum + row.goal.target_amount, 0),
-  )
-  const remaining = roundMoney(
-    rows.reduce((sum, row) => sum + Math.max(row.remaining, 0), 0),
-  )
   const completedGoals = rows.filter((row) => row.completed).length
 
+  const byCurrency = new Map<
+    CurrencyCode,
+    {
+      saved: number
+      target: number
+      remaining: number
+      totalGoals: number
+      completedGoals: number
+    }
+  >()
+  for (const row of rows) {
+    const current = byCurrency.get(row.goal.currency) ?? {
+      saved: 0,
+      target: 0,
+      remaining: 0,
+      totalGoals: 0,
+      completedGoals: 0,
+    }
+    current.saved += row.saved
+    current.target += row.goal.target_amount
+    current.remaining += Math.max(row.remaining, 0)
+    current.totalGoals += 1
+    if (row.completed) current.completedGoals += 1
+    byCurrency.set(row.goal.currency, current)
+  }
+
+  const currencies = CURRENCY_CODES.flatMap((currency) => {
+    const current = byCurrency.get(currency)
+    if (!current) return []
+    const saved = roundMoney(current.saved)
+    const target = roundMoney(current.target)
+    return [
+      {
+        currency,
+        saved,
+        target,
+        remaining: roundMoney(current.remaining),
+        progress: target > 0 ? Math.min(100, (saved / target) * 100) : 0,
+        totalGoals: current.totalGoals,
+        completedGoals: current.completedGoals,
+        activeGoals: current.totalGoals - current.completedGoals,
+      },
+    ]
+  })
+
   return {
-    saved,
-    target,
-    remaining,
-    progress: target > 0 ? Math.min(100, (saved / target) * 100) : 0,
     totalGoals: rows.length,
     completedGoals,
     activeGoals: rows.length - completedGoals,
     rows,
+    currencies,
   }
 }

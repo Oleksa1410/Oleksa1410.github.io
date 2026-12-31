@@ -1,10 +1,16 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CalendarDays, StickyNote, Target } from 'lucide-react'
+import {
+  CURRENCY_CODES,
+  CURRENCY_META,
+  currencySymbol,
+  formatCurrency,
+} from '../lib/currency'
 import { errorMessage } from '../lib/errors'
-import { formatAmountInput, formatMoney, parseAmount } from '../lib/format'
+import { formatAmountInput, parseAmount } from '../lib/format'
 import { useData } from '../state/DataContext'
-import type { SavingsGoal } from '../lib/types'
+import type { CurrencyCode, SavingsGoal } from '../lib/types'
 import { CategoryIcon } from './CategoryIcon'
 import { Modal } from './Modal'
 import { useToast } from './Toast'
@@ -28,11 +34,12 @@ interface GoalFormModalProps {
 }
 
 export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
-  const { addSavingsGoal, updateSavingsGoal } = useData()
+  const { addSavingsGoal, updateSavingsGoal, savingsContributions } = useData()
   const { push } = useToast()
   const ids = useId()
   const [name, setName] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
+  const [currency, setCurrency] = useState<CurrencyCode>('UAH')
   const [targetDate, setTargetDate] = useState('')
   const [note, setNote] = useState('')
   const [icon, setIcon] = useState('🎯')
@@ -44,6 +51,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     if (!open) return
     setName(goal?.name ?? '')
     setTargetAmount(goal ? formatAmountInput(goal.target_amount) : '')
+    setCurrency(goal?.currency ?? 'UAH')
     setTargetDate(goal?.target_date ?? '')
     setNote(goal?.note ?? '')
     setIcon(goal?.icon ?? '🎯')
@@ -51,6 +59,10 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     setBusy(false)
     setError(null)
   }, [goal, open])
+
+  const currencyLocked = Boolean(
+    goal && savingsContributions.some((item) => item.goal_id === goal.id),
+  )
 
   const handleClose = () => {
     if (busy) return
@@ -63,7 +75,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
 
     const trimmed = name.trim()
     if (!trimmed) {
-      setError('Введіть назву цілі.')
+      setError('Введіть назву скарбнички.')
       return
     }
     if (trimmed.length > 80) {
@@ -73,11 +85,11 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
 
     const parsedTarget = parseAmount(targetAmount)
     if (!Number.isFinite(parsedTarget) || parsedTarget <= 0) {
-      setError('Вкажіть суму цілі більшу за нуль.')
+      setError('Вкажіть суму скарбнички більшу за нуль.')
       return
     }
     if (parsedTarget > 9_999_999_999.99) {
-      setError('Сума цілі завелика.')
+      setError('Сума скарбнички завелика.')
       return
     }
 
@@ -86,6 +98,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
       const input = {
         name: trimmed,
         target_amount: Math.round(parsedTarget * 100) / 100,
+        currency,
         target_date: targetDate || null,
         note: note.trim(),
         icon,
@@ -93,10 +106,10 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
       }
       if (goal) {
         await updateSavingsGoal(goal.id, input)
-        push('Ціль оновлено')
+        push('Скарбничку оновлено')
       } else {
         await addSavingsGoal(input)
-        push('Ціль створено')
+        push('Скарбничку створено')
       }
       onClose()
     } catch (caught) {
@@ -114,11 +127,13 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     <Modal
       open={open}
       onClose={handleClose}
-      title={goal ? 'Редагувати ціль' : 'Нова ціль'}
+      title={goal ? 'Редагувати скарбничку' : 'Нова скарбничка'}
       subtitle={
         goal
-          ? 'Змініть назву, суму або дедлайн. Історія внесків збережеться.'
-          : 'Опишіть, на що відкладаєте кошти, і скільки хочете зібрати.'
+          ? currencyLocked
+            ? 'Змініть назву, суму або дедлайн. Валюту не можна змінити, бо вже є внески.'
+            : 'Змініть назву, суму, валюту або дедлайн. Історія внесків збережеться.'
+          : 'Опишіть, на що відкладаєте кошти, скільки хочете зібрати та в якій валюті.'
       }
       size="md"
       closeOnBackdrop={!busy}
@@ -127,11 +142,11 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
         <div className="category-preview">
           <CategoryIcon category={{ icon, color }} size="lg" />
           <div>
-            <strong>{name.trim() || 'Нова ціль'}</strong>
+            <strong>{name.trim() || 'Нова скарбничка'}</strong>
             <span>
               {showPreviewTarget
-                ? `Ціль · ${formatMoney(Math.round(previewTarget * 100) / 100)}`
-                : 'Ціль накопичення'}
+                ? `Сума · ${formatCurrency(Math.round(previewTarget * 100) / 100, currency)}`
+                : 'Скарбничка'}
             </span>
           </div>
         </div>
@@ -150,13 +165,43 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
           />
         </div>
 
+        <div className="field">
+          <span className="field-label">Валюта скарбнички</span>
+          <div
+            className="currency-toggle"
+            role="group"
+            aria-label="Валюта скарбнички"
+          >
+            {CURRENCY_CODES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={code === currency ? 'active' : ''}
+                onClick={() => setCurrency(code)}
+                disabled={currencyLocked}
+                aria-pressed={code === currency}
+                aria-label={`${CURRENCY_META[code].name} (${code})`}
+                title={CURRENCY_META[code].name}
+              >
+                <strong>{CURRENCY_META[code].symbol}</strong>
+                <span>{code}</span>
+              </button>
+            ))}
+          </div>
+          {currencyLocked && (
+            <p className="form-hint">
+              Валюта зафіксована, бо у скарбничці вже є внески.
+            </p>
+          )}
+        </div>
+
         <div className="form-row">
           <div className="field">
             <label htmlFor={`${ids}-target`}>
-              <Target size={14} aria-hidden="true" /> Сума цілі
+              <Target size={14} aria-hidden="true" /> Сума скарбнички
             </label>
             <div className="input-with-icon amount-input">
-              <span className="amount-prefix">₴</span>
+              <span className="amount-prefix">{currencySymbol(currency)}</span>
               <input
                 id={`${ids}-target`}
                 type="text"
@@ -194,7 +239,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
             id={`${ids}-note`}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="Необов’язково: деталі, для кого або навіщо ця ціль"
+            placeholder="Необов’язково: деталі, для кого або навіщо ця скарбничка"
             rows={2}
             maxLength={500}
           />
@@ -202,7 +247,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
 
         <div className="field">
           <span className="field-label">Іконка</span>
-          <div className="emoji-grid" role="group" aria-label="Іконка цілі">
+          <div className="emoji-grid" role="group" aria-label="Іконка скарбнички">
             {EMOJIS.map((emoji) => (
               <button
                 key={emoji}
@@ -220,7 +265,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
 
         <div className="field">
           <span className="field-label">Колір</span>
-          <div className="color-grid" role="group" aria-label="Колір цілі">
+          <div className="color-grid" role="group" aria-label="Колір скарбнички">
             {COLORS.map((preset) => (
               <button
                 key={preset}
@@ -251,7 +296,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
             Скасувати
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Зберігаємо…' : goal ? 'Зберегти зміни' : 'Створити ціль'}
+            {busy ? 'Зберігаємо…' : goal ? 'Зберегти зміни' : 'Створити скарбничку'}
           </button>
         </div>
       </form>

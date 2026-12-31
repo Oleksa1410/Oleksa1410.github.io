@@ -1,3 +1,5 @@
+import { formatCurrency } from './currency'
+
 export function parseAmount(value: string): number {
   const normalized = value.replace(/\s/g, '').replace(',', '.')
   if (!normalized) return Number.NaN
@@ -12,20 +14,7 @@ export function formatMoney(
   value: number,
   options: { sign?: 'auto' | 'always' | 'never'; decimals?: boolean } = {},
 ): string {
-  const sign = options.sign ?? 'auto'
-  const decimals =
-    options.decimals ?? (!Number.isInteger(value) && Math.abs(value) < 100_000)
-  const formatter = new Intl.NumberFormat('uk-UA', {
-    style: 'currency',
-    currency: 'UAH',
-    currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: decimals ? 2 : 0,
-    maximumFractionDigits: decimals ? 2 : 0,
-  })
-  const abs = formatter.format(Math.abs(value))
-  if (value < 0) return `−${abs}`
-  if (sign === 'always' && value > 0) return `+${abs}`
-  return abs
+  return formatCurrency(value, 'UAH', options)
 }
 
 export function formatNumber(value: number): string {
