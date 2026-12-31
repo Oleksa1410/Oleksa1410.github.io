@@ -55,6 +55,13 @@ export function errorMessage(error: unknown): string {
   ) {
     return 'Перевірте правильність email.'
   }
+  if (
+    lower.includes('invalid_origin') ||
+    lower.includes('invalid origin') ||
+    lower.includes('invalid_callbackurl')
+  ) {
+    return 'Цей домен ще не доданий у Neon Auth → Domains. Додайте https://oleksa1410.github.io і спробуйте знову.'
+  }
   if (lower.includes('password') && lower.includes('short')) {
     return 'Пароль має містити щонайменше 8 символів.'
   }
