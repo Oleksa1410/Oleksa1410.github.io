@@ -19,6 +19,7 @@ import { SavingsPage } from './pages/SavingsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { AuthProvider, useAuth } from './state/AuthContext'
+import { CurrencyRatesProvider } from './state/CurrencyRatesContext'
 import { DataProvider } from './state/DataContext'
 
 function AppRoutes() {
@@ -44,18 +45,20 @@ function ProtectedApp() {
 
   return (
     <DataProvider>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/transactions" element={<TransactionsPage />} />
-          <Route path="/budgets" element={<BudgetsPage />} />
-          <Route path="/savings" element={<SavingsPage />} />
-          <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AppShell>
+      <CurrencyRatesProvider>
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/transactions" element={<TransactionsPage />} />
+            <Route path="/budgets" element={<BudgetsPage />} />
+            <Route path="/savings" element={<SavingsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AppShell>
+      </CurrencyRatesProvider>
     </DataProvider>
   )
 }

@@ -13,6 +13,7 @@ import { ContributionFormModal } from '../components/ContributionFormModal'
 import { EmptyState } from '../components/EmptyState'
 import { GoalFormModal } from '../components/GoalFormModal'
 import { PageHeader } from '../components/PageHeader'
+import { SavingsEquivalentPanel } from '../components/SavingsEquivalent'
 import { useToast } from '../components/Toast'
 import { CURRENCY_META, formatCurrency } from '../lib/currency'
 import { formatDate, formatDay, todayISO } from '../lib/dates'
@@ -105,6 +106,8 @@ export function SavingsPage() {
           </button>
         }
       />
+
+      <SavingsEquivalentPanel currencies={overview.currencies} />
 
       {overview.currencies.length > 0 && (
         <section
@@ -300,8 +303,8 @@ export function SavingsPage() {
         <Wallet size={16} aria-hidden="true" />
         <span>
           Внески у скарбнички — це окремий облік відкладених коштів. Вони не
-          змінюють доходи й витрати місяця. Підсумки за різними валютами
-          показуються окремо, без перерахунку за курсом.
+          змінюють доходи й витрати місяця. Підсумки за кожною валютою
+          показуються окремо, а загальний еквівалент — за курсом NBP.
         </span>
       </div>
 

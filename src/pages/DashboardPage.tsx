@@ -15,6 +15,7 @@ import { EmptyState } from '../components/EmptyState'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { MonthSwitcher } from '../components/MonthSwitcher'
 import { PageHeader } from '../components/PageHeader'
+import { SavingsEquivalentInline } from '../components/SavingsEquivalent'
 import { SpendingDonut } from '../components/SpendingDonut'
 import { TransactionFormModal } from '../components/TransactionFormModal'
 import { TrendChart } from '../components/TrendChart'
@@ -236,6 +237,7 @@ export function DashboardPage() {
                   ? ` · ${savings.completedGoals} заповнено`
                   : ''}
               </small>
+              <SavingsEquivalentInline currencies={savings.currencies} />
             </div>
             <div className="savings-dashboard-goals">
               {savings.rows.slice(0, 3).map((row) => (
