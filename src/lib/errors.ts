@@ -116,6 +116,9 @@ export function errorMessage(error: unknown): string {
   if (lower.includes('invalid_name')) {
     return 'Введіть ім’я (1–80 символів).'
   }
+  if (lower.includes('insufficient_savings')) {
+    return 'На цій цілі недостатньо накопичено для такого зняття.'
+  }
   if (
     lower.includes('violates') ||
     lower.includes('duplicate key') ||

@@ -13,6 +13,7 @@ import { errorMessage } from '../lib/errors'
 import { createInviteCode } from '../lib/invite'
 import { requireNeon } from '../lib/neon'
 import { useAuth } from './AuthContext'
+import { sortSavingsContributions } from '../lib/savings'
 import type {
   Budget,
   Category,
@@ -20,6 +21,10 @@ import type {
   Invite,
   InviteInput,
   Member,
+  SavingsContribution,
+  SavingsContributionInput,
+  SavingsGoal,
+  SavingsGoalInput,
   Transaction,
   TransactionInput,
 } from '../lib/types'
@@ -32,6 +37,8 @@ interface DataContextValue {
   categories: Category[]
   transactions: Transaction[]
   budgets: Budget[]
+  savingsGoals: SavingsGoal[]
+  savingsContributions: SavingsContribution[]
   members: Member[]
   invites: Invite[]
   refresh: () => Promise<void>
@@ -48,6 +55,13 @@ interface DataContextValue {
     amount: number,
   ) => Promise<Budget>
   deleteBudget: (id: string) => Promise<void>
+  addSavingsGoal: (input: SavingsGoalInput) => Promise<SavingsGoal>
+  updateSavingsGoal: (id: string, input: SavingsGoalInput) => Promise<SavingsGoal>
+  deleteSavingsGoal: (id: string) => Promise<void>
+  addSavingsContribution: (
+    input: SavingsContributionInput,
+  ) => Promise<SavingsContribution>
+  deleteSavingsContribution: (id: string) => Promise<void>
   createInvite: (input: InviteInput) => Promise<Invite>
   deleteInvite: (code: string) => Promise<void>
   removeMember: (userId: string) => Promise<void>
@@ -122,6 +136,36 @@ function normalizeBudget(row: Record<string, unknown>): Budget {
   }
 }
 
+function normalizeSavingsGoal(row: Record<string, unknown>): SavingsGoal {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    target_amount: numberValue(row.target_amount),
+    target_date: typeof row.target_date === 'string' ? row.target_date : null,
+    note: typeof row.note === 'string' ? row.note : null,
+    icon: typeof row.icon === 'string' ? row.icon : '🎯',
+    color: typeof row.color === 'string' ? row.color : '#FF6A1A',
+    created_by: typeof row.created_by === 'string' ? row.created_by : null,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  }
+}
+
+function normalizeSavingsContribution(
+  row: Record<string, unknown>,
+): SavingsContribution {
+  return {
+    id: String(row.id),
+    goal_id: String(row.goal_id),
+    type: row.type === 'withdrawal' ? 'withdrawal' : 'deposit',
+    amount: numberValue(row.amount),
+    occurred_on: String(row.occurred_on),
+    note: typeof row.note === 'string' ? row.note : null,
+    created_by: typeof row.created_by === 'string' ? row.created_by : null,
+    created_at: String(row.created_at),
+  }
+}
+
 function normalizeMember(row: Record<string, unknown>): Member {
   return {
     user_id: String(row.user_id),
@@ -170,6 +214,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([])
+  const [savingsContributions, setSavingsContributions] = useState<
+    SavingsContribution[]
+  >([])
   const [members, setMembers] = useState<Member[]>([])
   const [invites, setInvites] = useState<Invite[]>([])
   const loadedRef = useRef(false)
@@ -186,6 +234,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         categoryResult,
         transactionResult,
         budgetResult,
+        savingsGoalResult,
+        savingsContributionResult,
         memberResult,
         inviteResult,
       ] = await Promise.all([
@@ -201,6 +251,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
           .order('created_at', { ascending: false }),
         client.from('budgets').select('*').order('month', { ascending: false }),
         client
+          .from('savings_goals')
+          .select('*')
+          .order('created_at', { ascending: true }),
+        client
+          .from('savings_contributions')
+          .select('*')
+          .order('occurred_on', { ascending: false })
+          .order('created_at', { ascending: false }),
+        client
           .from('members')
           .select('*')
           .order('created_at', { ascending: true }),
@@ -213,6 +272,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (categoryResult.error) throw categoryResult.error
       if (transactionResult.error) throw transactionResult.error
       if (budgetResult.error) throw budgetResult.error
+      if (savingsGoalResult.error) throw savingsGoalResult.error
+      if (savingsContributionResult.error) throw savingsContributionResult.error
       if (memberResult.error) throw memberResult.error
       // RLS hides invites from non-owners; for them this is an empty list.
       if (inviteResult.error) throw inviteResult.error
@@ -224,6 +285,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
         ),
       )
       setBudgets(rows(budgetResult.data).map(normalizeBudget))
+      setSavingsGoals(
+        rows(savingsGoalResult.data).map(normalizeSavingsGoal),
+      )
+      setSavingsContributions(
+        sortSavingsContributions(
+          rows(savingsContributionResult.data).map(
+            normalizeSavingsContribution,
+          ),
+        ),
+      )
       setMembers(rows(memberResult.data).map(normalizeMember))
       setInvites(rows(inviteResult.data).map(normalizeInvite))
       loadedRef.current = true
@@ -414,6 +485,98 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setBudgets((items) => items.filter((budget) => budget.id !== id))
   }, [])
 
+  const addSavingsGoal = useCallback(
+    async (input: SavingsGoalInput) => {
+      const client = requireNeon()
+      const result = await client
+        .from('savings_goals')
+        .insert({
+          name: input.name.trim(),
+          target_amount: input.target_amount,
+          target_date: input.target_date,
+          note: input.note.trim() || null,
+          icon: input.icon,
+          color: input.color,
+        })
+        .select('*')
+        .single()
+      const row = normalizeSavingsGoal(singleRow(checkResult(result)))
+      setSavingsGoals((items) => [...items, row])
+      return row
+    },
+    [],
+  )
+
+  const updateSavingsGoal = useCallback(
+    async (id: string, input: SavingsGoalInput) => {
+      const client = requireNeon()
+      const result = await client
+        .from('savings_goals')
+        .update({
+          name: input.name.trim(),
+          target_amount: input.target_amount,
+          target_date: input.target_date,
+          note: input.note.trim() || null,
+          icon: input.icon,
+          color: input.color,
+        })
+        .eq('id', id)
+        .select('*')
+        .single()
+      const row = normalizeSavingsGoal(singleRow(checkResult(result)))
+      setSavingsGoals((items) =>
+        items.map((goal) => (goal.id === id ? row : goal)),
+      )
+      return row
+    },
+    [],
+  )
+
+  const deleteSavingsGoal = useCallback(async (id: string) => {
+    const client = requireNeon()
+    const result = await client.from('savings_goals').delete().eq('id', id)
+    checkResult(result)
+    setSavingsGoals((items) => items.filter((goal) => goal.id !== id))
+    setSavingsContributions((items) =>
+      items.filter((contribution) => contribution.goal_id !== id),
+    )
+  }, [])
+
+  const addSavingsContribution = useCallback(
+    async (input: SavingsContributionInput) => {
+      const client = requireNeon()
+      const result = await client
+        .from('savings_contributions')
+        .insert({
+          goal_id: input.goal_id,
+          type: input.type,
+          amount: input.amount,
+          occurred_on: input.occurred_on,
+          note: input.note.trim() || null,
+        })
+        .select('*')
+        .single()
+      const row = normalizeSavingsContribution(singleRow(checkResult(result)))
+      setSavingsContributions((items) =>
+        sortSavingsContributions([row, ...items]),
+      )
+      return row
+    },
+    [],
+  )
+
+  const deleteSavingsContribution = useCallback(async (id: string) => {
+    const client = requireNeon()
+    const result = await client
+      .from('savings_contributions')
+      .delete()
+      .eq('id', id)
+    checkResult(result)
+    setSavingsContributions((items) =>
+      items.filter((contribution) => contribution.id !== id),
+    )
+  }, [])
+
   const createInvite = useCallback(
     async (input: InviteInput) => {
       const client = requireNeon()
@@ -458,6 +621,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       categories,
       transactions,
       budgets,
+      savingsGoals,
+      savingsContributions,
       members,
       invites,
       refresh,
@@ -470,6 +635,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setCategoryArchived,
       saveBudget,
       deleteBudget,
+      addSavingsGoal,
+      updateSavingsGoal,
+      deleteSavingsGoal,
+      addSavingsContribution,
+      deleteSavingsContribution,
       createInvite,
       deleteInvite,
       removeMember,
@@ -482,6 +652,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       categories,
       transactions,
       budgets,
+      savingsGoals,
+      savingsContributions,
       members,
       invites,
       refresh,
@@ -494,6 +666,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setCategoryArchived,
       saveBudget,
       deleteBudget,
+      addSavingsGoal,
+      updateSavingsGoal,
+      deleteSavingsGoal,
+      addSavingsContribution,
+      deleteSavingsContribution,
       createInvite,
       deleteInvite,
       removeMember,

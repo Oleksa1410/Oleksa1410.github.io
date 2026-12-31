@@ -35,12 +35,20 @@ import {
   shiftMonth,
 } from '../lib/dates'
 import { formatMoney, percent } from '../lib/format'
+import { savingsOverview } from '../lib/savings'
 import { useAuth } from '../state/AuthContext'
 import { useData } from '../state/DataContext'
 
 export function DashboardPage() {
   const { member } = useAuth()
-  const { categories, transactions, budgets, members } = useData()
+  const {
+    categories,
+    transactions,
+    budgets,
+    savingsGoals,
+    savingsContributions,
+    members,
+  } = useData()
   const [monthKey, setMonthKey] = useState(currentMonthKey())
   const [addOpen, setAddOpen] = useState(false)
 
@@ -67,6 +75,10 @@ export function DashboardPage() {
   const trend = useMemo(
     () => monthlyTrend(transactions, monthKey, 6),
     [monthKey, transactions],
+  )
+  const savings = useMemo(
+    () => savingsOverview(savingsGoals, savingsContributions),
+    [savingsContributions, savingsGoals],
   )
   const recent = monthTx.slice(0, 5)
   const categoryById = useMemo(
@@ -158,7 +170,7 @@ export function DashboardPage() {
 
         <article className="stat-card stat-savings">
           <div className="stat-top">
-            <span>Відкладаємо</span>
+            <span>Норма заощаджень</span>
             <span className="stat-icon" aria-hidden="true">
               <PiggyBank size={18} />
             </span>
@@ -170,6 +182,89 @@ export function DashboardPage() {
               : 'З’явиться після першого доходу'}
           </small>
         </article>
+      </section>
+
+      <section
+        className="panel savings-dashboard-panel"
+        aria-label="Цілі накопичення"
+      >
+        <div className="panel-head">
+          <div>
+            <h2>Цілі накопичення</h2>
+            <p>Відкладено на конкретні речі — окремо від місячних витрат</p>
+          </div>
+          <Link to="/savings" className="panel-link">
+            Усі цілі <ArrowRight size={15} />
+          </Link>
+        </div>
+
+        {savings.totalGoals === 0 ? (
+          <EmptyState
+            icon={<PiggyBank size={24} />}
+            title="Цілей накопичення ще немає"
+            text="Створіть ціль на відпустку, техніку чи подушку безпеки — і додавайте внески, щоб бачити прогрес."
+            action={
+              <Link to="/savings" className="btn btn-secondary">
+                Додати ціль
+              </Link>
+            }
+          />
+        ) : (
+          <div className="savings-dashboard">
+            <div className="savings-dashboard-summary">
+              <span>Відкладено разом</span>
+              <strong>{formatMoney(savings.saved)}</strong>
+              <div className="progress-track">
+                <span
+                  className="progress-fill"
+                  style={{ width: `${Math.min(100, savings.progress)}%` }}
+                />
+              </div>
+              <small>
+                {savings.activeGoals} активних
+                {savings.completedGoals > 0
+                  ? ` · ${savings.completedGoals} досягнуто`
+                  : ''}
+              </small>
+            </div>
+            <div className="savings-dashboard-goals">
+              {savings.rows.slice(0, 3).map((row) => (
+                <Link
+                  to="/savings"
+                  className="savings-mini"
+                  key={row.goal.id}
+                >
+                  <CategoryIcon
+                    category={{
+                      icon: row.goal.icon,
+                      color: row.goal.color,
+                    }}
+                    size="sm"
+                  />
+                  <span className="savings-mini-copy">
+                    <strong>{row.goal.name}</strong>
+                    <small>
+                      {formatMoney(row.saved)} з{' '}
+                      {formatMoney(row.goal.target_amount)}
+                    </small>
+                  </span>
+                  <span className="savings-mini-percent">
+                    {percent(row.progress)}
+                  </span>
+                  <div className="progress-track progress-track-sm">
+                    <span
+                      className="progress-fill"
+                      style={{
+                        width: `${Math.min(100, row.progress)}%`,
+                        background: row.goal.color,
+                      }}
+                    />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="dashboard-grid">

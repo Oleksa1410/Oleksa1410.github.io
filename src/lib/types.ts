@@ -59,6 +59,49 @@ export interface Budget {
   created_at: string
 }
 
+export type SavingsFlow = 'deposit' | 'withdrawal'
+
+export interface SavingsGoal {
+  id: string
+  name: string
+  target_amount: number
+  target_date: string | null
+  note: string | null
+  icon: string
+  color: string
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SavingsGoalInput {
+  name: string
+  target_amount: number
+  target_date: string | null
+  note: string
+  icon: string
+  color: string
+}
+
+export interface SavingsContribution {
+  id: string
+  goal_id: string
+  type: SavingsFlow
+  amount: number
+  occurred_on: string
+  note: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export interface SavingsContributionInput {
+  goal_id: string
+  type: SavingsFlow
+  amount: number
+  occurred_on: string
+  note: string
+}
+
 export interface TransactionInput {
   type: TxKind
   amount: number

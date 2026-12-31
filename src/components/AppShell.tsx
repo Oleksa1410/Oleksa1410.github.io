@@ -5,9 +5,9 @@ import {
   CreditCard,
   LayoutDashboard,
   Moon,
+  PiggyBank,
   Plus,
   RefreshCw,
-  Settings,
   ShieldCheck,
   Sun,
   Target,
@@ -27,9 +27,9 @@ const mainNav = [
   { to: '/', label: 'Огляд', icon: LayoutDashboard, end: true, mobile: true },
   { to: '/transactions', label: 'Операції', icon: ArrowLeftRight, mobile: true },
   { to: '/budgets', label: 'Бюджети', icon: Target, mobile: true },
+  { to: '/savings', label: 'Цілі', icon: PiggyBank, mobile: true },
   { to: '/categories', label: 'Категорії', icon: Tags, mobile: true },
   { to: '/members', label: 'Учасники', icon: Users, mobile: true },
-  { to: '/settings', label: 'Налаштування', icon: Settings, mobile: false },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -118,8 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/settings"
               className="topbar-user"
-              aria-label={`Профіль: ${displayName}`}
-              title={`${displayName} · ${roleLabel}`}
+              aria-label={`Профіль і налаштування: ${displayName}`}
+              title={`${displayName} · ${roleLabel} · Налаштування`}
             >
               <Avatar name={displayName} size="sm" />
             </Link>

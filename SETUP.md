@@ -58,11 +58,13 @@
 - `categories` — категорії витрат і доходів;
 - `transactions` — операції;
 - `budgets` — місячні ліміти;
+- `savings_goals` — цілі накопичення;
+- `savings_contributions` — внески та зняття коштів із цілей;
 - RLS-політики: дані бачать лише учасники, запрошення — лише власник;
 - функції `bootstrap_owner`, `bootstrap_available`, `redeem_invite`, `get_invite_info`, `update_my_name`;
 - 18 стартових категорій.
 
-Скрипт можна запускати повторно — він використовує `if not exists`, `create or replace` і не дублює стартові категорії.
+Скрипт можна запускати повторно — він використовує `if not exists`, `create or replace` і не дублює стартові категорії. Якщо база вже налаштована, для цілей накопичення достатньо застосувати [`neon/migrations/001_savings_goals.sql`](neon/migrations/001_savings_goals.sql) і натиснути **Refresh schema cache** у Data API.
 
 ## 5. Додайте адреси Neon у застосунок
 

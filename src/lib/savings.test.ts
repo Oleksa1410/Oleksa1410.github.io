@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import type { SavingsContribution, SavingsGoal } from './types'
+import {
+  savedForGoal,
+  savingGoalRows,
+  savingsOverview,
+  savingsProgress,
+} from './savings'
+
+const goal = (overrides: Partial<SavingsGoal> = {}): SavingsGoal => ({
+  id: 'goal-1',
+  name: 'Відпустка',
+  target_amount: 50_000,
+  target_date: null,
+  note: null,
+  icon: '🎯',
+  color: '#FF6A1A',
+  created_by: 'user-1',
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+  ...overrides,
+})
+
+const contribution = (
+  overrides: Partial<SavingsContribution> = {},
+): SavingsContribution => ({
+  id: 'contribution-1',
+  goal_id: 'goal-1',
+  type: 'deposit',
+  amount: 10_000,
+  occurred_on: '2026-01-10',
+  note: null,
+  created_by: 'user-1',
+  created_at: '2026-01-10T10:00:00.000Z',
+  ...overrides,
+})
+
+describe('savings calculations', () => {
+  it('sums deposits and withdrawals for one goal only', () => {
+    const contributions = [
+      contribution({ id: 'a', amount: 12_000 }),
+      contribution({ id: 'b', amount: 3_000, type: 'withdrawal' }),
+      contribution({ id: 'c', goal_id: 'goal-2', amount: 50_000 }),
+    ]
+
+    expect(savedForGoal(contributions, 'goal-1')).toBe(9_000)
+    expect(savedForGoal(contributions, 'goal-2')).toBe(50_000)
+  })
+
+  it('calculates progress and completion', () => {
+    expect(savingsProgress(goal(), 25_000)).toMatchObject({
+      progress: 50,
+      remaining: 25_000,
+      over: 0,
+      completed: false,
+    })
+    expect(savingsProgress(goal(), 55_000)).toMatchObject({
+      progress: 100,
+      remaining: -5_000,
+      over: 5_000,
+      completed: true,
+    })
+  })
+
+  it('sorts active goals before completed ones and sums an overview', () => {
+    const goals = [
+      goal({ id: 'done', name: 'Готово', target_amount: 10_000, target_date: '2026-02-01' }),
+      goal({ id: 'food', name: 'Подушка', target_amount: 30_000, target_date: '2026-05-01' }),
+    ]
+    const contributions = [
+      contribution({ id: 'a', goal_id: 'done', amount: 10_000 }),
+      contribution({ id: 'b', goal_id: 'food', amount: 10_000 }),
+      contribution({ id: 'c', goal_id: 'food', type: 'withdrawal', amount: 2_000 }),
+    ]
+
+    const rows = savingGoalRows(goals, contributions)
+    expect(rows.map((row) => row.goal.id)).toEqual(['food', 'done'])
+
+    const overview = savingsOverview(goals, contributions)
+    expect(overview).toMatchObject({
+      saved: 18_000,
+      target: 40_000,
+      remaining: 22_000,
+      completedGoals: 1,
+      activeGoals: 1,
+      totalGoals: 2,
+    })
+    expect(overview.progress).toBe(45)
+  })
+})
