@@ -82,6 +82,8 @@ Workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) збира
 
 Для безкоштовного GitHub Pages репозиторій має бути **публічним**: приватні репозиторії з Pages доступні лише на платних планах GitHub. У налаштуваннях репозиторію: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
+Репозиторій створено з **SHA-256** ідентифікаторами Git. Тому workflow використовує `actions/checkout@v7` (і сумісні `actions/setup-node@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`): старіші версії checkout ініціалізують SHA-1-репозиторій і падають із `couldn't find remote ref`. Оновлювати ці дії на старіші версії не варто.
+
 Після першого розгортання додайте `https://oleksa1410.github.io` до **Trusted domains** у Neon Auth, інакше вхід із сайту не працюватиме.
 
 ## Структура

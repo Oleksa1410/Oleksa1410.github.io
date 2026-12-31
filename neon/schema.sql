@@ -293,13 +293,11 @@ for select
 to authenticated
 using ((select public.is_member()));
 
+-- members has no INSERT/UPDATE policies on purpose:
+-- * inserts happen only through bootstrap_owner()/redeem_invite();
+-- * profile renames go through update_my_name() (security definer);
+-- * this prevents every signed-in user from editing roles directly.
 drop policy if exists "members_update_owner" on public.members;
-create policy "members_update_owner"
-on public.members
-for update
-to authenticated
-using ((select public.is_owner()))
-with check ((select public.is_owner()));
 
 drop policy if exists "members_delete_owner" on public.members;
 create policy "members_delete_owner"
@@ -428,7 +426,8 @@ using ((select public.is_member()));
 -- ---------------------------------------------------------------------------
 
 grant usage on schema public to authenticated;
-grant select, update, delete on public.members to authenticated;
+grant select, delete on public.members to authenticated;
+revoke insert, update on public.members from authenticated;
 grant select, insert, update, delete on public.categories to authenticated;
 grant select, insert, update, delete on public.transactions to authenticated;
 grant select, insert, update, delete on public.budgets to authenticated;
