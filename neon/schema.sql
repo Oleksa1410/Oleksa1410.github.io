@@ -80,7 +80,7 @@ create table if not exists public.savings_goals (
   name text not null
     check (char_length(btrim(name)) between 1 and 80),
   target_amount numeric(12, 2) not null
-    check (target_amount > 0),
+    check (target_amount >= 0),
   currency text not null default 'UAH'
     check (currency in ('UAH', 'USD', 'EUR', 'PLN')),
   target_date date,

@@ -64,7 +64,7 @@
 - функції `bootstrap_owner`, `bootstrap_available`, `redeem_invite`, `get_invite_info`, `update_my_name`;
 - 18 стартових категорій.
 
-Скрипт можна запускати повторно — він використовує `if not exists`, `create or replace` і не дублює стартові категорії. Якщо база вже налаштована, застосуйте послідовно [`neon/migrations/001_savings_goals.sql`](neon/migrations/001_savings_goals.sql) та [`neon/migrations/002_goal_currency.sql`](neon/migrations/002_goal_currency.sql), а потім натисніть **Refresh schema cache** у Data API.
+Скрипт можна запускати повторно — він використовує `if not exists`, `create or replace` і не дублює стартові категорії. Якщо база вже налаштована, застосуйте послідовно [`neon/migrations/001_savings_goals.sql`](neon/migrations/001_savings_goals.sql), [`neon/migrations/002_goal_currency.sql`](neon/migrations/002_goal_currency.sql) та [`neon/migrations/003_goal_target_zero.sql`](neon/migrations/003_goal_target_zero.sql), а потім натисніть **Refresh schema cache** у Data API.
 
 ## 5. Додайте адреси Neon у застосунок
 

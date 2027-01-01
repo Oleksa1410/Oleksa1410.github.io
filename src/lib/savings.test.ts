@@ -60,6 +60,18 @@ describe('savings calculations', () => {
       remaining: -5_000,
       over: 5_000,
       completed: true,
+      hasTarget: true,
+    })
+  })
+
+  it('treats a zero target as an open-ended piggy bank', () => {
+    expect(savingsProgress(goal({ target_amount: 0 }), 1_000)).toMatchObject({
+      saved: 1_000,
+      progress: 0,
+      remaining: 0,
+      over: 0,
+      completed: false,
+      hasTarget: false,
     })
   })
 
@@ -95,6 +107,21 @@ describe('savings calculations', () => {
         activeGoals: 1,
       },
     ])
+  })
+
+  it('does not count a zero-target piggy bank as completed', () => {
+    const overview = savingsOverview(
+      [goal({ id: 'open', target_amount: 0 })],
+      [contribution({ id: 'start', goal_id: 'open', amount: 500 })],
+    )
+    expect(overview.completedGoals).toBe(0)
+    expect(overview.activeGoals).toBe(1)
+    expect(overview.rows[0]).toMatchObject({
+      saved: 500,
+      progress: 0,
+      completed: false,
+      hasTarget: false,
+    })
   })
 
   it('keeps savings totals separate for each currency', () => {

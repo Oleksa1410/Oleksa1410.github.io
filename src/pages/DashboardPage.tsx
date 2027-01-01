@@ -256,25 +256,26 @@ export function DashboardPage() {
                   <span className="savings-mini-copy">
                     <strong>{row.goal.name}</strong>
                     <small>
-                      {formatCurrency(row.saved, row.goal.currency)} з{' '}
-                      {formatCurrency(
-                        row.goal.target_amount,
-                        row.goal.currency,
-                      )}
+                      {formatCurrency(row.saved, row.goal.currency)}
+                      {row.hasTarget
+                        ? ` з ${formatCurrency(row.goal.target_amount, row.goal.currency)}`
+                        : ' · без цільової суми'}
                     </small>
                   </span>
                   <span className="savings-mini-percent">
-                    {percent(row.progress)}
+                    {row.hasTarget ? percent(row.progress) : '—'}
                   </span>
-                  <div className="progress-track progress-track-sm">
-                    <span
-                      className="progress-fill"
-                      style={{
-                        width: `${Math.min(100, row.progress)}%`,
-                        background: row.goal.color,
-                      }}
-                    />
-                  </div>
+                  {row.hasTarget && (
+                    <div className="progress-track progress-track-sm">
+                      <span
+                        className="progress-fill"
+                        style={{
+                          width: `${Math.min(100, row.progress)}%`,
+                          background: row.goal.color,
+                        }}
+                      />
+                    </div>
+                  )}
                 </Link>
               ))}
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { CalendarDays, StickyNote, Target } from 'lucide-react'
+import { CalendarDays, PiggyBank, StickyNote, Target } from 'lucide-react'
 import {
   CURRENCY_CODES,
   CURRENCY_META,
@@ -39,6 +39,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
   const ids = useId()
   const [name, setName] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
+  const [initialAmount, setInitialAmount] = useState('')
   const [currency, setCurrency] = useState<CurrencyCode>('UAH')
   const [targetDate, setTargetDate] = useState('')
   const [note, setNote] = useState('')
@@ -51,6 +52,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     if (!open) return
     setName(goal?.name ?? '')
     setTargetAmount(goal ? formatAmountInput(goal.target_amount) : '')
+    setInitialAmount('')
     setCurrency(goal?.currency ?? 'UAH')
     setTargetDate(goal?.target_date ?? '')
     setNote(goal?.note ?? '')
@@ -83,13 +85,33 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
       return
     }
 
-    const parsedTarget = parseAmount(targetAmount)
-    if (!Number.isFinite(parsedTarget) || parsedTarget <= 0) {
-      setError('Вкажіть суму скарбнички більшу за нуль.')
+    const targetText = targetAmount.trim()
+    const parsedTarget = targetText === '' ? 0 : parseAmount(targetText)
+    if (targetText !== '' && !Number.isFinite(parsedTarget)) {
+      setError('Вкажіть суму скарбнички числом.')
+      return
+    }
+    if (parsedTarget < 0) {
+      setError('Сума скарбнички не може бути від’ємною.')
       return
     }
     if (parsedTarget > 9_999_999_999.99) {
       setError('Сума скарбнички завелика.')
+      return
+    }
+
+    const initialText = initialAmount.trim()
+    const parsedInitial = initialText === '' ? 0 : parseAmount(initialText)
+    if (initialText !== '' && !Number.isFinite(parsedInitial)) {
+      setError('Вкажіть початкову суму числом.')
+      return
+    }
+    if (parsedInitial < 0) {
+      setError('Початкова сума не може бути від’ємною.')
+      return
+    }
+    if (parsedInitial > 9_999_999_999.99) {
+      setError('Початкова сума завелика.')
       return
     }
 
@@ -108,7 +130,10 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
         await updateSavingsGoal(goal.id, input)
         push('Скарбничку оновлено')
       } else {
-        await addSavingsGoal(input)
+        await addSavingsGoal(
+          input,
+          Math.round(parsedInitial * 100) / 100,
+        )
         push('Скарбничку створено')
       }
       onClose()
@@ -119,7 +144,9 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     }
   }
 
-  const previewTarget = parseAmount(targetAmount)
+  const previewTargetText = targetAmount.trim()
+  const previewTarget =
+    previewTargetText === '' ? 0 : parseAmount(previewTargetText)
   const showPreviewTarget =
     Number.isFinite(previewTarget) && previewTarget > 0
 
@@ -133,7 +160,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
           ? currencyLocked
             ? 'Змініть назву, суму або дедлайн. Валюту не можна змінити, бо вже є внески.'
             : 'Змініть назву, суму, валюту або дедлайн. Історія внесків збережеться.'
-          : 'Опишіть, на що відкладаєте кошти, скільки хочете зібрати та в якій валюті.'
+          : 'Опишіть, на що відкладаєте кошти, скільки хочете зібрати (можна 0) та в якій валюті.'
       }
       size="md"
       closeOnBackdrop={!busy}
@@ -146,7 +173,9 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
             <span>
               {showPreviewTarget
                 ? `Сума · ${formatCurrency(Math.round(previewTarget * 100) / 100, currency)}`
-                : 'Скарбничка'}
+                : previewTarget === 0
+                  ? 'Без цільової суми'
+                  : 'Скарбничка'}
             </span>
           </div>
         </div>
@@ -210,7 +239,6 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
                 onChange={(event) => setTargetAmount(event.target.value)}
                 placeholder="0,00"
                 autoComplete="off"
-                required
               />
             </div>
           </div>
@@ -227,9 +255,35 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
           </div>
         </div>
         <p className="form-hint">
-          Дедлайн необов’язковий. Додайте його, якщо хочете бачити, до якої
-          дати плануєте зібрати суму.
+          Сума скарбнички може бути 0. Дедлайн необов’язковий — додайте його,
+          якщо хочете бачити, до якої дати плануєте зібрати суму.
         </p>
+
+        {!goal && (
+          <div className="field">
+            <label htmlFor={`${ids}-initial`}>
+              <PiggyBank size={14} aria-hidden="true" /> Вже накопичено
+            </label>
+            <div className="input-with-icon amount-input">
+              <span className="amount-prefix">
+                {currencySymbol(currency)}
+              </span>
+              <input
+                id={`${ids}-initial`}
+                type="text"
+                inputMode="decimal"
+                value={initialAmount}
+                onChange={(event) => setInitialAmount(event.target.value)}
+                placeholder="0,00"
+                autoComplete="off"
+              />
+            </div>
+            <p className="form-hint">
+              Необов’язково. Ця сума стане початковим внеском; нові вкладення
+              та зняття змінюватимуть залишок.
+            </p>
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor={`${ids}-note`}>

@@ -8,6 +8,7 @@ export interface SavingsProgress {
   over: number
   progress: number
   completed: boolean
+  hasTarget: boolean
 }
 
 export interface SavingsGoalRow extends SavingsProgress {
@@ -55,14 +56,16 @@ export function savingsProgress(
   saved: number,
 ): SavingsProgress {
   const target = goal.target_amount
-  const remaining = roundMoney(target - saved)
-  const over = roundMoney(Math.max(saved - target, 0))
+  const hasTarget = target > 0
   return {
     saved,
-    remaining,
-    over,
-    progress: target > 0 ? Math.min(100, Math.max(0, (saved / target) * 100)) : 0,
-    completed: saved >= target,
+    remaining: hasTarget ? roundMoney(target - saved) : 0,
+    over: hasTarget ? roundMoney(Math.max(saved - target, 0)) : 0,
+    progress: hasTarget
+      ? Math.min(100, Math.max(0, (saved / target) * 100))
+      : 0,
+    completed: hasTarget && saved >= target,
+    hasTarget,
   }
 }
 

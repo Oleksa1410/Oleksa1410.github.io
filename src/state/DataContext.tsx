@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
-import { monthStartISO } from '../lib/dates'
+import { monthStartISO, todayISO } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { createInviteCode } from '../lib/invite'
 import { requireNeon } from '../lib/neon'
@@ -56,7 +56,10 @@ interface DataContextValue {
     amount: number,
   ) => Promise<Budget>
   deleteBudget: (id: string) => Promise<void>
-  addSavingsGoal: (input: SavingsGoalInput) => Promise<SavingsGoal>
+  addSavingsGoal: (
+    input: SavingsGoalInput,
+    initialAmount?: number,
+  ) => Promise<SavingsGoal>
   updateSavingsGoal: (id: string, input: SavingsGoalInput) => Promise<SavingsGoal>
   deleteSavingsGoal: (id: string) => Promise<void>
   addSavingsContribution: (
@@ -488,7 +491,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const addSavingsGoal = useCallback(
-    async (input: SavingsGoalInput) => {
+    async (input: SavingsGoalInput, initialAmount = 0) => {
       const client = requireNeon()
       const result = await client
         .from('savings_goals')
@@ -504,7 +507,41 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .select('*')
         .single()
       const row = normalizeSavingsGoal(singleRow(checkResult(result)))
+      const normalizedInitial = Number.isFinite(initialAmount)
+        ? Math.max(0, Math.round(initialAmount * 100) / 100)
+        : 0
+      let initialContribution: SavingsContribution | null = null
+
+      try {
+        if (normalizedInitial > 0) {
+          const initialResult = await client
+            .from('savings_contributions')
+            .insert({
+              goal_id: row.id,
+              type: 'deposit',
+              amount: normalizedInitial,
+              occurred_on: todayISO(),
+              note: 'Початкова сума',
+            })
+            .select('*')
+            .single()
+          initialContribution = normalizeSavingsContribution(
+            singleRow(checkResult(initialResult)),
+          )
+        }
+      } catch (caught) {
+        // Do not leave an empty piggy bank behind if its initial deposit failed.
+        await client.from('savings_goals').delete().eq('id', row.id)
+        throw caught
+      }
+
       setSavingsGoals((items) => [...items, row])
+      if (initialContribution) {
+        const created = initialContribution
+        setSavingsContributions((items) =>
+          sortSavingsContributions([created, ...items]),
+        )
+      }
       return row
     },
     [],

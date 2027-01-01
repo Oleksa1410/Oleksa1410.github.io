@@ -138,20 +138,31 @@ export function SavingsPage() {
               </div>
               <div className="savings-currency-value">
                 <strong>{formatCurrency(item.saved, item.currency)}</strong>
-                <span>з {formatCurrency(item.target, item.currency)}</span>
+                {item.target > 0 && (
+                  <span>з {formatCurrency(item.target, item.currency)}</span>
+                )}
               </div>
-              <div className="progress-track">
-                <span
-                  className="progress-fill"
-                  style={{ width: `${Math.min(100, item.progress)}%` }}
-                />
-              </div>
-              <div className="savings-currency-foot">
-                <span>{percent(item.progress)}</span>
-                <span>
-                  Залишилось {formatCurrency(item.remaining, item.currency)}
-                </span>
-              </div>
+              {item.target > 0 ? (
+                <>
+                  <div className="progress-track">
+                    <span
+                      className="progress-fill"
+                      style={{ width: `${Math.min(100, item.progress)}%` }}
+                    />
+                  </div>
+                  <div className="savings-currency-foot">
+                    <span>{percent(item.progress)}</span>
+                    <span>
+                      Залишилось{' '}
+                      {formatCurrency(item.remaining, item.currency)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="savings-currency-foot">
+                  <span>Без цільової суми</span>
+                </div>
+              )}
             </article>
           ))}
         </section>
@@ -185,6 +196,7 @@ export function SavingsPage() {
               over,
               progress,
               completed,
+              hasTarget,
             } = row
             const overdue = Boolean(
               goal.target_date && !completed && goal.target_date < today,
@@ -239,35 +251,48 @@ export function SavingsPage() {
 
                 <div className="savings-amounts">
                   <strong>{formatCurrency(saved, goal.currency)}</strong>
-                  <span>
-                    з {formatCurrency(goal.target_amount, goal.currency)}
-                  </span>
+                  {hasTarget && (
+                    <span>
+                      з {formatCurrency(goal.target_amount, goal.currency)}
+                    </span>
+                  )}
                 </div>
 
-                <div className="progress-track savings-progress-track">
-                  <span
-                    className="progress-fill"
-                    style={{
-                      width: `${Math.min(100, progress)}%`,
-                      background: goal.color,
-                    }}
-                  />
-                </div>
+                {hasTarget && (
+                  <div className="progress-track savings-progress-track">
+                    <span
+                      className="progress-fill"
+                      style={{
+                        width: `${Math.min(100, progress)}%`,
+                        background: goal.color,
+                      }}
+                    />
+                  </div>
+                )}
 
                 <div className="savings-foot">
-                  <span>{percent(progress)}</span>
-                  {completed ? (
-                    <span className="badge badge-success">
-                      Скарбничку заповнено
-                      {over > 0
-                        ? ` · +${formatCurrency(over, goal.currency)}`
-                        : ''}
-                    </span>
+                  {hasTarget ? (
+                    <>
+                      <span>{percent(progress)}</span>
+                      {completed ? (
+                        <span className="badge badge-success">
+                          Скарбничку заповнено
+                          {over > 0
+                            ? ` · +${formatCurrency(over, goal.currency)}`
+                            : ''}
+                        </span>
+                      ) : (
+                        <span className="savings-remaining">
+                          Ще{' '}
+                          {formatCurrency(
+                            Math.max(remaining, 0),
+                            goal.currency,
+                          )}
+                        </span>
+                      )}
+                    </>
                   ) : (
-                    <span className="savings-remaining">
-                      Ще{' '}
-                      {formatCurrency(Math.max(remaining, 0), goal.currency)}
-                    </span>
+                    <span>Без цільової суми</span>
                   )}
                 </div>
 
