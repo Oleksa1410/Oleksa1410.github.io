@@ -22,6 +22,7 @@ import { useTheme } from '../lib/theme'
 import { useAuth } from '../state/AuthContext'
 import { useData } from '../state/DataContext'
 import { Avatar } from './Avatar'
+import { FloatingHint } from './FloatingHint'
 import { Loader } from './Loader'
 import { Logo } from './Logo'
 import { TransactionFormModal } from './TransactionFormModal'
@@ -102,19 +103,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="topbar-actions">
-            <span
-              className="topbar-status"
-              role="status"
-              aria-live="polite"
-              title="Стан синхронізації даних"
+            <FloatingHint
+              className="sync-hint"
+              content={
+                <p>
+                  Дані автоматично підтягуються при відкритті сторінки,
+                  поверненні на вкладку й раз на 60 секунд; кнопка зі стрілками
+                  поруч запускає оновлення вручну.
+                </p>
+              }
             >
               <span
-                className={refreshing ? 'status-dot syncing' : 'status-dot'}
-              />
-              <span className="topbar-status-label">
-                {refreshing ? 'Оновлюємо…' : 'Синхронізовано'}
+                className="topbar-status"
+                role="status"
+                aria-live="polite"
+              >
+                <span
+                  className={refreshing ? 'status-dot syncing' : 'status-dot'}
+                />
+                <span className="topbar-status-label">
+                  {refreshing ? 'Оновлюємо…' : 'Синхронізовано'}
+                </span>
               </span>
-            </span>
+            </FloatingHint>
             <button
               type="button"
               className="icon-btn"

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { EmptyState } from '../components/EmptyState'
 import { CategoryIcon } from '../components/CategoryIcon'
+import { FloatingHint } from '../components/FloatingHint'
 import { MonthSwitcher } from '../components/MonthSwitcher'
 import { PageHeader } from '../components/PageHeader'
 import { SavingsEquivalentInline } from '../components/SavingsEquivalent'
@@ -115,6 +116,7 @@ export function DashboardPage() {
     budgetedTotal > 0 ? (budgetSpent / budgetedTotal) * 100 : 0
   const familyName = member?.display_name
   const partnerCount = Math.max(0, members.length - 1)
+  const currentYear = new Date().getFullYear()
 
   const incomeCount = monthTx.filter((item) => item.type === 'income').length
   const expenseCount = monthTx.filter((item) => item.type === 'expense').length
@@ -144,6 +146,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Огляд"
         title="Сімейний бюджет"
+        titleSuffix={currentYear}
         subtitle={
           familyName
             ? `Вітаємо, ${familyName}. ${
@@ -217,7 +220,30 @@ export function DashboardPage() {
 
         <article className="stat-card stat-savings">
           <div className="stat-top">
-            <span>Норма заощаджень</span>
+            <span className="stat-label">
+              <span>Норма заощаджень</span>
+              <FloatingHint
+                content={
+                  <>
+                    <strong>Норма заощаджень</strong>
+                    <p>
+                      Це частка доходу за вибраний місяць, яка залишилася після
+                      витрат: (доходи − витрати) ÷ доходи. Показник допомагає
+                      оцінити, скільки доходу ви не витратили; це не сума на
+                      рахунках чи у скарбничках.
+                    </p>
+                  </>
+                }
+              >
+                <button
+                  type="button"
+                  className="stat-info-btn"
+                  aria-label="Що таке норма заощаджень?"
+                >
+                  <CircleHelp size={15} aria-hidden="true" />
+                </button>
+              </FloatingHint>
+            </span>
             <span className="stat-icon" aria-hidden="true">
               <PiggyBank size={18} />
             </span>
@@ -228,17 +254,6 @@ export function DashboardPage() {
               ? 'Частка доходу, що залишилася'
               : 'З’явиться після першого доходу'}
           </small>
-          <details className="stat-help">
-            <summary title="Пояснити, що показує норма заощаджень">
-              <CircleHelp size={14} aria-hidden="true" />
-              Що це таке?
-            </summary>
-            <p>
-              Це частка доходу за вибраний місяць, яка залишилася після витрат:
-              (доходи − витрати) ÷ доходи. Показник допомагає оцінити, скільки
-              доходу ви не витратили; це не сума на рахунках чи у скарбничках.
-            </p>
-          </details>
         </article>
       </section>
 

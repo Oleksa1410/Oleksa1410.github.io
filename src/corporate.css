@@ -3172,44 +3172,125 @@ textarea:disabled,
   }
 }
 
-/* Savings-rate explainer inside its stat card */
-.stat-help {
-  position: relative;
-  z-index: 1;
-  margin-top: 8px;
+/* Floating glass tooltips */
+.floating-hint {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  vertical-align: middle;
 }
 
-.stat-help summary {
+.sync-hint {
+  cursor: help;
+}
+
+.floating-hint-bubble {
+  position: fixed;
+  z-index: 400;
+  width: max-content;
+  max-width: min(330px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  border-radius: 16px;
+  background:
+    linear-gradient(155deg, var(--panel-sheen), transparent 40%),
+    color-mix(in srgb, var(--surface) 94%, transparent);
+  color: var(--ink);
+  box-shadow:
+    0 22px 60px -24px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  pointer-events: none;
+  animation: hintIn 0.18s var(--motion-out) both;
+}
+
+.floating-hint-bubble strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink);
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.floating-hint-bubble p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.floating-hint-bubble strong + p {
+  margin-top: 5px;
+}
+
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Small info affordance in stat cards */
+.stat-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+
+.stat-info-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: var(--brand);
-  font-size: 0.67rem;
-  font-weight: 800;
   cursor: pointer;
-  list-style: none;
+  line-height: 0;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--motion-spring);
 }
 
-.stat-help summary::-webkit-details-marker {
-  display: none;
-}
-
-.stat-help summary svg {
-  flex: none;
-  transition: color 0.2s ease;
-}
-
-.stat-help summary:hover,
-.stat-help summary:hover svg {
+.stat-info-btn:hover {
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
   color: var(--brand-strong);
 }
 
-.stat-help p {
-  max-width: 42ch;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.7rem;
-  line-height: 1.55;
+.stat-info-btn:active {
+  transform: scale(0.92);
+}
+
+/* Current calendar year beside the page title */
+.page-title-suffix {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-soft) 50%, transparent);
+  color: var(--brand-strong);
+  font-family: var(--font-body);
+  font-size: clamp(0.66rem, 0.9vw, 0.78rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 /* Floating glass tab bar + bottom sheets on compact screens */
