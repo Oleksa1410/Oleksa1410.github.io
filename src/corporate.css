@@ -59,7 +59,13 @@
   --panel-sheen: rgba(255, 255, 255, 0.55);
   --grid-line: rgba(18, 51, 36, 0.055);
   --link: #a43e00;
-  --logo-tile: #f4ebd7;
+  --logo-tile:
+    radial-gradient(
+      ellipse at 18% 12%,
+      rgba(92, 165, 125, 0.36),
+      transparent 55%
+    ),
+    linear-gradient(145deg, #1f5f41 0%, #0f3121 52%, #06120d 100%);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231b382b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
@@ -198,8 +204,9 @@ a:hover {
 }
 
 .brand-mark svg {
-  width: 26px;
-  height: 26px;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-copy {
@@ -240,8 +247,8 @@ a:hover {
 }
 
 .brand-compact .brand-mark svg {
-  width: 22px;
-  height: 22px;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-compact .brand-copy strong {
@@ -1109,8 +1116,7 @@ textarea:disabled,
 
 .auth-hero .brand-mark {
   border-color: rgba(244, 235, 215, 0.35);
-  background: var(--cream);
-  color: var(--forest);
+  background: var(--logo-tile);
   box-shadow:
     0 8px 22px rgba(0, 0, 0, 0.45),
     0 0 26px rgba(255, 106, 26, 0.16);
@@ -1451,8 +1457,7 @@ textarea:disabled,
 
 .loader-full .brand-mark {
   border-color: rgba(244, 235, 215, 0.32);
-  background: var(--cream);
-  color: var(--forest);
+  background: var(--logo-tile);
   box-shadow:
     0 10px 30px rgba(0, 0, 0, 0.45),
     0 0 28px rgba(255, 106, 26, 0.16);
