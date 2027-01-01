@@ -25,10 +25,12 @@ import {
   expenseBreakdown,
   monthTransactions,
   monthlyTrend,
+  roundMoney,
   summarize,
   totalBudget,
   totalSpentWithBudgets,
 } from '../lib/budget'
+import { accountFundsInCurrency } from '../lib/accounts'
 import {
   currentMonthKey,
   defaultDateForMonth,
@@ -36,11 +38,12 @@ import {
   formatMonth,
   shiftMonth,
 } from '../lib/dates'
-import { formatCurrency } from '../lib/currency'
+import { BASE_CURRENCY, formatCurrency } from '../lib/currency'
 import { formatMoney, percent } from '../lib/format'
 import { pluralizeUk } from '../lib/plural'
 import { savingsOverview } from '../lib/savings'
 import { useAuth } from '../state/AuthContext'
+import { useCurrencyRates } from '../state/CurrencyRatesContext'
 import { useData } from '../state/DataContext'
 
 export function DashboardPage() {
@@ -51,8 +54,11 @@ export function DashboardPage() {
     budgets,
     savingsGoals,
     savingsContributions,
+    accounts,
+    accountEntries,
     members,
   } = useData()
+  const { rates, ratesLoading } = useCurrencyRates()
   const [monthKey, setMonthKey] = useState(currentMonthKey())
   const [addOpen, setAddOpen] = useState(false)
 
@@ -61,6 +67,20 @@ export function DashboardPage() {
     [monthKey, transactions],
   )
   const summary = useMemo(() => summarize(monthTx), [monthTx])
+  const accountFunds = useMemo(
+    () =>
+      accountFundsInCurrency(
+        accounts,
+        accountEntries,
+        BASE_CURRENCY,
+        rates?.rates ?? null,
+      ),
+    [accountEntries, accounts, rates],
+  )
+  const totalBalance = roundMoney(summary.balance + accountFunds.total)
+  const hasAccounts = accounts.length > 0
+  const balanceIsApproximate = accountFunds.convertedCurrencies.length > 0
+  const balanceHasMissingRates = accountFunds.missingCurrencies.length > 0
   const previous = useMemo(
     () =>
       summarize(
@@ -98,6 +118,26 @@ export function DashboardPage() {
 
   const incomeCount = monthTx.filter((item) => item.type === 'income').length
   const expenseCount = monthTx.filter((item) => item.type === 'expense').length
+  const balanceCaption = !hasAccounts
+    ? 'Доходи мінус витрати'
+    : balanceHasMissingRates
+      ? ratesLoading
+        ? 'Доходи − витрати + рахунки (завантажуємо курс NBP…)'
+        : 'Доходи − витрати + рахунки (курс NBP недоступний)'
+      : balanceIsApproximate
+        ? 'Доходи − витрати + рахунки (курс NBP)'
+        : 'Доходи − витрати + рахунки'
+  const balanceTitle = hasAccounts
+    ? `Доходи − витрати за вибраний місяць + поточні залишки на рахунках${
+        balanceIsApproximate
+          ? '; іноземні валюти — за курсом NBP'
+          : ''
+      }${
+        balanceHasMissingRates
+          ? '; частину рахунків не додано через відсутність курсу NBP'
+          : ''
+      }`
+    : 'Доходи мінус витрати за вибраний місяць'
 
   return (
     <>
@@ -160,7 +200,7 @@ export function DashboardPage() {
         </article>
 
         <article
-          className={`stat-card ${summary.balance >= 0 ? 'stat-balance' : 'stat-negative'}`}
+          className={`stat-card ${totalBalance >= 0 ? 'stat-balance' : 'stat-negative'}`}
         >
           <div className="stat-top">
             <span>Баланс</span>
@@ -168,8 +208,11 @@ export function DashboardPage() {
               <Wallet size={18} />
             </span>
           </div>
-          <strong>{formatMoney(summary.balance)}</strong>
-          <small>Доходи мінус витрати</small>
+          <strong title={balanceTitle}>
+            {balanceIsApproximate ? '≈ ' : ''}
+            {formatMoney(totalBalance)}
+          </strong>
+          <small>{balanceCaption}</small>
         </article>
 
         <article className="stat-card stat-savings">

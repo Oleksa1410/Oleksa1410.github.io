@@ -3,6 +3,7 @@ import {
   accountBalance,
   accountBalances,
   accountCurrencyTotals,
+  accountFundsInCurrency,
   groupAccountEntries,
   sortAccounts,
 } from './accounts'
@@ -101,5 +102,18 @@ describe('account helpers', () => {
       { currency: 'PLN', balance: 325 },
       { currency: 'UAH', balance: 1_100 },
     ])
+  })
+
+  it('values account balances in the target currency and reports missing rates', () => {
+    const rates = { PLN: 1, EUR: 4, USD: 2, UAH: 0.1 }
+    const valued = accountFundsInCurrency(accounts, entries, 'PLN', rates)
+    expect(valued.total).toBe(435)
+    expect(valued.convertedCurrencies).toEqual(['UAH'])
+    expect(valued.missingCurrencies).toEqual([])
+
+    const partial = accountFundsInCurrency(accounts, entries, 'PLN', null)
+    expect(partial.total).toBe(325)
+    expect(partial.convertedCurrencies).toEqual([])
+    expect(partial.missingCurrencies).toEqual(['UAH'])
   })
 })

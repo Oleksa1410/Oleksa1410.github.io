@@ -1,5 +1,6 @@
 import { roundMoney } from './budget'
 import { CURRENCY_CODES } from './currency'
+import { convertCurrency } from './exchangeRates'
 import type {
   Account,
   AccountEntry,
@@ -28,6 +29,12 @@ export interface AccountMovementGroup {
   createdAt: string
   note: string | null
   entries: AccountEntry[]
+}
+
+export interface AccountFundsSummary {
+  total: number
+  convertedCurrencies: CurrencyCode[]
+  missingCurrencies: CurrencyCode[]
 }
 
 export function accountBalance(
@@ -91,6 +98,51 @@ export function accountCurrencyTotals(
     if (!total) return []
     return [{ currency, ...total }]
   })
+}
+
+/**
+ * Current account balances in the selected currency. Accounts in the target
+ * currency are always included; foreign accounts are converted when NBP rates
+ * are available and reported as missing otherwise.
+ */
+export function accountFundsInCurrency(
+  accounts: Account[],
+  entries: AccountEntry[],
+  targetCurrency: CurrencyCode,
+  rates: Record<CurrencyCode, number> | null,
+): AccountFundsSummary {
+  let total = 0
+  const convertedCurrencies: CurrencyCode[] = []
+  const missingCurrencies: CurrencyCode[] = []
+
+  for (const item of accountCurrencyTotals(accounts, entries)) {
+    if (item.currency === targetCurrency) {
+      total += item.balance
+      continue
+    }
+    if (!rates) {
+      missingCurrencies.push(item.currency)
+      continue
+    }
+    const converted = convertCurrency(
+      item.balance,
+      item.currency,
+      targetCurrency,
+      rates,
+    )
+    if (!Number.isFinite(converted)) {
+      missingCurrencies.push(item.currency)
+      continue
+    }
+    total += converted
+    convertedCurrencies.push(item.currency)
+  }
+
+  return {
+    total: roundMoney(total),
+    convertedCurrencies,
+    missingCurrencies,
+  }
 }
 
 export function sortAccountEntries(entries: AccountEntry[]): AccountEntry[] {
