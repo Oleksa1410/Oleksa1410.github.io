@@ -3,6 +3,7 @@ import type { SavingsContribution, SavingsGoal } from './types'
 import {
   savedForGoal,
   savingGoalRows,
+  savingsBalanceAdjustment,
   savingsOverview,
   savingsProgress,
 } from './savings'
@@ -46,6 +47,18 @@ describe('savings calculations', () => {
 
     expect(savedForGoal(contributions, 'goal-1')).toBe(9_000)
     expect(savedForGoal(contributions, 'goal-2')).toBe(50_000)
+  })
+
+  it('turns a balance edit into a correction movement', () => {
+    expect(savingsBalanceAdjustment(3_325, 3_500)).toEqual({
+      type: 'deposit',
+      amount: 175,
+    })
+    expect(savingsBalanceAdjustment(3_325, 3_000)).toEqual({
+      type: 'withdrawal',
+      amount: 325,
+    })
+    expect(savingsBalanceAdjustment(3_325, 3_325)).toBeNull()
   })
 
   it('calculates progress and completion', () => {

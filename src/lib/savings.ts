@@ -1,6 +1,11 @@
 import { roundMoney } from './budget'
 import { CURRENCY_CODES } from './currency'
-import type { CurrencyCode, SavingsContribution, SavingsGoal } from './types'
+import type {
+  CurrencyCode,
+  SavingsContribution,
+  SavingsFlow,
+  SavingsGoal,
+} from './types'
 
 export interface SavingsProgress {
   saved: number
@@ -49,6 +54,27 @@ export function savedForGoal(
     if (contribution.goal_id === goalId) total += contributionDelta(contribution)
   }
   return roundMoney(total)
+}
+
+export interface SavingsBalanceAdjustment {
+  type: SavingsFlow
+  amount: number
+}
+
+/**
+ * Difference between the current saved total and a desired balance. A direct
+ * edit of the balance is stored as one auditable deposit/withdrawal movement.
+ */
+export function savingsBalanceAdjustment(
+  currentSaved: number,
+  desiredBalance: number,
+): SavingsBalanceAdjustment | null {
+  const difference = roundMoney(desiredBalance - currentSaved)
+  if (Math.abs(difference) < 0.005) return null
+  return {
+    type: difference > 0 ? 'deposit' : 'withdrawal',
+    amount: Math.abs(difference),
+  }
 }
 
 export function savingsProgress(

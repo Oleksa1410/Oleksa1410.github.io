@@ -8,8 +8,13 @@ import {
   currencySymbol,
   formatCurrency,
 } from '../lib/currency'
+import { todayISO } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { formatAmountInput, parseAmount } from '../lib/format'
+import {
+  savedForGoal,
+  savingsBalanceAdjustment,
+} from '../lib/savings'
 import { useData } from '../state/DataContext'
 import type { CurrencyCode, SavingsGoal } from '../lib/types'
 import { CategoryIcon } from './CategoryIcon'
@@ -35,7 +40,12 @@ interface GoalFormModalProps {
 }
 
 export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
-  const { addSavingsGoal, updateSavingsGoal, savingsContributions } = useData()
+  const {
+    addSavingsGoal,
+    updateSavingsGoal,
+    addSavingsContribution,
+    savingsContributions,
+  } = useData()
   const { push } = useToast()
   const ids = useId()
   const [name, setName] = useState('')
@@ -53,7 +63,11 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     if (!open) return
     setName(goal?.name ?? '')
     setTargetAmount(goal ? formatAmountInput(goal.target_amount) : '')
-    setInitialAmount('')
+    setInitialAmount(
+      goal
+        ? formatAmountInput(savedForGoal(savingsContributions, goal.id))
+        : '',
+    )
     setCurrency(goal?.currency ?? BASE_CURRENCY)
     setTargetDate(goal?.target_date ?? '')
     setNote(goal?.note ?? '')
@@ -101,20 +115,43 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
       return
     }
 
-    const initialText = initialAmount.trim()
-    const parsedInitial = initialText === '' ? 0 : parseAmount(initialText)
-    if (initialText !== '' && !Number.isFinite(parsedInitial)) {
-      setError('Вкажіть початкову суму числом.')
+    const balanceText = initialAmount.trim()
+    if (balanceText === '' && goal) {
+      setError('Вкажіть поточний залишок. Якщо на скарбничці 0 — введіть 0.')
       return
     }
-    if (parsedInitial < 0) {
-      setError('Початкова сума не може бути від’ємною.')
+    const parsedBalance =
+      balanceText === '' ? 0 : parseAmount(balanceText)
+    if (!Number.isFinite(parsedBalance)) {
+      setError(
+        goal
+          ? 'Вкажіть поточний залишок числом.'
+          : 'Вкажіть початкову суму числом.',
+      )
       return
     }
-    if (parsedInitial > 9_999_999_999.99) {
-      setError('Початкова сума завелика.')
+    if (parsedBalance < 0) {
+      setError(
+        goal
+          ? 'Поточний залишок не може бути від’ємним.'
+          : 'Початкова сума не може бути від’ємною.',
+      )
       return
     }
+    if (parsedBalance > 9_999_999_999.99) {
+      setError(
+        goal ? 'Поточний залишок завеликий.' : 'Початкова сума завелика.',
+      )
+      return
+    }
+
+    const roundedBalance = Math.round(parsedBalance * 100) / 100
+    const goalAdjustment = goal
+      ? savingsBalanceAdjustment(
+          savedForGoal(savingsContributions, goal.id),
+          roundedBalance,
+        )
+      : null
 
     setBusy(true)
     try {
@@ -129,12 +166,36 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
       }
       if (goal) {
         await updateSavingsGoal(goal.id, input)
-        push('Скарбничку оновлено')
-      } else {
-        await addSavingsGoal(
-          input,
-          Math.round(parsedInitial * 100) / 100,
+        if (goalAdjustment) {
+          try {
+            await addSavingsContribution({
+              goal_id: goal.id,
+              type: goalAdjustment.type,
+              amount: goalAdjustment.amount,
+              occurred_on: todayISO(),
+              note: 'Коригування залишку',
+            })
+          } catch (caught) {
+            // Restore the goal fields if the balance movement was rejected.
+            await updateSavingsGoal(goal.id, {
+              name: goal.name,
+              target_amount: goal.target_amount,
+              currency: goal.currency,
+              target_date: goal.target_date,
+              note: goal.note ?? '',
+              icon: goal.icon,
+              color: goal.color,
+            }).catch(() => undefined)
+            throw caught
+          }
+        }
+        push(
+          goalAdjustment
+            ? 'Скарбничку оновлено · залишок скориговано'
+            : 'Скарбничку оновлено',
         )
+      } else {
+        await addSavingsGoal(input, roundedBalance)
         push('Скарбничку створено')
       }
       onClose()
@@ -159,8 +220,8 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
       subtitle={
         goal
           ? currencyLocked
-            ? 'Змініть назву, суму або дедлайн. Валюту не можна змінити, бо вже є внески.'
-            : 'Змініть назву, суму, валюту або дедлайн. Історія внесків збережеться.'
+            ? 'Змініть назву, цільову суму, поточний залишок або дедлайн. Валюту не можна змінити, бо вже є внески.'
+            : 'Змініть назву, цільову суму, поточний залишок, валюту або дедлайн. Історія внесків збережеться.'
           : 'Опишіть, на що відкладаєте кошти, скільки хочете зібрати (можна 0) та в якій валюті.'
       }
       size="md"
@@ -260,31 +321,31 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
           якщо хочете бачити, до якої дати плануєте зібрати суму.
         </p>
 
-        {!goal && (
-          <div className="field">
-            <label htmlFor={`${ids}-initial`}>
-              <PiggyBank size={14} aria-hidden="true" /> Вже накопичено
-            </label>
-            <div className="input-with-icon amount-input">
-              <span className="amount-prefix">
-                {currencySymbol(currency)}
-              </span>
-              <input
-                id={`${ids}-initial`}
-                type="text"
-                inputMode="decimal"
-                value={initialAmount}
-                onChange={(event) => setInitialAmount(event.target.value)}
-                placeholder="0,00"
-                autoComplete="off"
-              />
-            </div>
-            <p className="form-hint">
-              Необов’язково. Ця сума стане початковим внеском; нові вкладення
-              та зняття змінюватимуть залишок.
-            </p>
+        <div className="field">
+          <label htmlFor={`${ids}-initial`}>
+            <PiggyBank size={14} aria-hidden="true" />{' '}
+            {goal ? 'Поточний залишок' : 'Вже накопичено'}
+          </label>
+          <div className="input-with-icon amount-input">
+            <span className="amount-prefix">
+              {currencySymbol(currency)}
+            </span>
+            <input
+              id={`${ids}-initial`}
+              type="text"
+              inputMode="decimal"
+              value={initialAmount}
+              onChange={(event) => setInitialAmount(event.target.value)}
+              placeholder="0,00"
+              autoComplete="off"
+            />
           </div>
-        )}
+          <p className="form-hint">
+            {goal
+              ? 'Зміна цієї суми створить коригувальний внесок або зняття на різницю. Історія рухів збережеться.'
+              : 'Необов’язково. Ця сума стане початковим внеском; нові вкладення та зняття змінюватимуть залишок.'}
+          </p>
+        </div>
 
         <div className="field">
           <label htmlFor={`${ids}-note`}>
