@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   CircleDollarSign,
+  CircleHelp,
   PiggyBank,
   Plus,
   ReceiptText,
@@ -184,6 +185,17 @@ export function DashboardPage() {
               ? 'Частка доходу, що залишилася'
               : 'З’явиться після першого доходу'}
           </small>
+          <details className="stat-help">
+            <summary title="Пояснити, що показує норма заощаджень">
+              <CircleHelp size={14} aria-hidden="true" />
+              Що це таке?
+            </summary>
+            <p>
+              Це частка доходу за вибраний місяць, яка залишилася після витрат:
+              (доходи − витрати) ÷ доходи. Показник допомагає оцінити, скільки
+              доходу ви не витратили; це не сума на рахунках чи у скарбничках.
+            </p>
+          </details>
         </article>
       </section>
 

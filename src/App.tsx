@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { FullScreenLoader } from './components/Loader'
+import { RippleLayer } from './components/RippleLayer'
 import { ToastProvider } from './components/Toast'
 import { isNeonConfigured } from './lib/neon'
 import {
@@ -75,6 +76,7 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <AppRoutes />
+          <RippleLayer />
         </ToastProvider>
       </AuthProvider>
     </HashRouter>

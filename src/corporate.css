@@ -2875,7 +2875,469 @@ textarea:disabled,
   }
 }
 
+/* ==========================================================================
+   Progressive interaction layer
+   Ripple from Material, glass overlays, spring motion and floating mobile
+   navigation inspired by current Apple interfaces. Topbar controls, including
+   the sync status, intentionally keep their original behaviour.
+   ========================================================================== */
+
+:root {
+  --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Slim, quiet scrollbars on desktop */
+* {
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--line-strong) 82%, transparent)
+    transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line-strong) 82%, transparent);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--brand) 45%, var(--line-strong));
+  background-clip: padding-box;
+}
+
+/* Material-style touch ripple */
+.ripple {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--ripple-color, currentColor);
+  opacity: 0.16;
+  pointer-events: none;
+  transform: scale(0);
+  animation: ripple 620ms var(--motion-out) forwards;
+}
+
+@keyframes ripple {
+  0% {
+    opacity: 0.2;
+    transform: scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.btn,
+.icon-btn,
+.mobile-nav-link,
+.mobile-more-link,
+.recent-row,
+.currency-toggle button,
+.equivalent-toggle button,
+.type-toggle button,
+.segmented button,
+.auth-tabs button,
+.month-switcher button,
+.toast-close {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.btn-primary,
+.btn-danger,
+.icon-btn-accent {
+  --ripple-color: rgba(255, 255, 255, 0.34);
+}
+
+/* Springy press feedback */
+.btn,
+.icon-btn,
+.mobile-nav-link,
+.mobile-more-link,
+.currency-toggle button,
+.equivalent-toggle button,
+.type-toggle button,
+.segmented button,
+.auth-tabs button,
+.month-switcher button {
+  transition:
+    transform 0.22s var(--motion-spring),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.24s var(--motion-out),
+    color 0.2s ease;
+}
+
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.mobile-nav-link:active,
+.mobile-more-link:active,
+.currency-toggle button:active,
+.equivalent-toggle button:active,
+.type-toggle button:active,
+.segmented button:active,
+.auth-tabs button:active,
+.month-switcher button:active {
+  transform: scale(0.96);
+}
+
+/* Refined segmented controls */
+.type-toggle,
+.segmented,
+.month-switcher,
+.auth-tabs {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.type-toggle button.active,
+.segmented button.active,
+.auth-tabs button.active,
+.month-switcher button.active {
+  background: color-mix(in srgb, var(--surface) 92%, var(--brand) 4%);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: segmentPop 0.24s var(--motion-spring);
+}
+
+.currency-toggle button.active {
+  box-shadow:
+    0 12px 24px -18px color-mix(in srgb, var(--brand) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.equivalent-toggle button.active {
+  box-shadow:
+    0 8px 18px -12px rgba(255, 106, 26, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+@keyframes segmentPop {
+  from {
+    transform: scale(0.93);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Subtle specular edges and hover depth on cards */
+.panel,
+.stat-card,
+.savings-card,
+.account-card,
+.savings-mini {
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 rgba(255, 255, 255, 0.075);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stat-card,
+  .savings-card,
+  .account-card,
+  .savings-mini {
+    transition:
+      transform 0.3s var(--motion-out),
+      border-color 0.25s ease,
+      box-shadow 0.3s var(--motion-out);
+  }
+
+  .stat-card:hover,
+  .savings-card:hover,
+  .account-card:hover,
+  .savings-mini:hover {
+    border-color: color-mix(in srgb, var(--brand) 24%, var(--line));
+    box-shadow:
+      0 26px 50px -32px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transform: translateY(-2px);
+  }
+}
+
+/* Content entrance: pages arrive with a short rise and fade */
+.app-content > * {
+  animation: contentRise 0.5s var(--motion-out) both;
+}
+
+.app-content > *:nth-child(2) {
+  animation-delay: 0.035s;
+}
+
+.app-content > *:nth-child(3) {
+  animation-delay: 0.07s;
+}
+
+.app-content > *:nth-child(4) {
+  animation-delay: 0.105s;
+}
+
+@keyframes contentRise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Glass overlays: dialogs and notifications float above the page */
+.modal-backdrop {
+  background: rgba(2, 8, 5, 0.64);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.modal-panel,
+.toast {
+  border-color: color-mix(in srgb, var(--line) 78%, #fff 22%);
+  background:
+    linear-gradient(155deg, var(--panel-sheen), transparent 38%),
+    color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    0 40px 110px -32px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.modal-panel {
+  border-radius: 28px;
+  animation: modalLift 0.36s var(--motion-spring) both;
+}
+
+.toast {
+  border-radius: 18px;
+  animation: toastIn 0.32s var(--motion-spring) both;
+}
+
+@keyframes modalLift {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Savings-rate explainer inside its stat card */
+.stat-help {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+}
+
+.stat-help summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand);
+  font-size: 0.67rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.stat-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.stat-help summary svg {
+  flex: none;
+  transition: color 0.2s ease;
+}
+
+.stat-help summary:hover,
+.stat-help summary:hover svg {
+  color: var(--brand-strong);
+}
+
+.stat-help p {
+  max-width: 42ch;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.55;
+}
+
+/* Floating glass tab bar + bottom sheets on compact screens */
+@media (max-width: 1100px) {
+  .mobile-nav {
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: min(calc(100vw - 10px), 680px);
+    padding: 4px;
+    border: 1px solid rgba(244, 235, 215, 0.14);
+    border-radius: 26px;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 22, 15, 0.84),
+      rgba(6, 18, 13, 0.95)
+    );
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    backdrop-filter: blur(28px) saturate(165%);
+    box-shadow:
+      0 26px 60px -22px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transform: translateX(-50%);
+  }
+
+  .mobile-nav-link {
+    min-height: 50px;
+    padding: 4px 2px;
+    border-radius: 18px;
+    font-size: clamp(0.56rem, 1.4vw, 0.64rem);
+  }
+
+  .mobile-nav-link.active {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 106, 26, 0.24),
+      rgba(255, 106, 26, 0.08)
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 0 0 1px rgba(255, 106, 26, 0.36),
+      0 10px 22px -14px rgba(255, 106, 26, 0.6);
+    animation: navPill 0.3s var(--motion-spring);
+  }
+
+  @keyframes navPill {
+    from {
+      opacity: 0.65;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .app-content {
+    padding-bottom: calc(118px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-more-menu {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    animation: moreMenuIn 0.3s var(--motion-spring) both;
+  }
+
+  @keyframes moreMenuIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .toast-viewport {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 340px) {
+  .mobile-nav {
+    width: calc(100vw - 4px);
+    padding: 3px;
+  }
+
+  .mobile-nav-link {
+    font-size: 0.5rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(2, 8, 5, 0.68);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+
+  .modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: 92vh;
+    max-height: min(92dvh, 900px);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-bottom: 0;
+    border-radius: 30px 30px 0 0;
+    box-shadow:
+      0 -30px 80px -20px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    animation: sheetUp 0.4s var(--motion-emphasized) both;
+  }
+
+  .modal-panel::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cream) 28%, transparent);
+  }
+
+  .modal-header {
+    padding-top: 14px;
+  }
+
+  .modal-body {
+    padding-bottom: 22px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ripple {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
