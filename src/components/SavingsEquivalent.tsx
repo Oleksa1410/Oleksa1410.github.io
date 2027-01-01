@@ -107,16 +107,18 @@ export function SavingsEquivalentPanel({
           </div>
 
           <div className="savings-equivalent-foot">
-            <span>
+            <span
+              title="NBP публікує таблиці в робочі дні; у вихідні та свята діє остання опублікована таблиця."
+            >
               {percent(equivalent.progress)} зібрано · курс NBP на{' '}
-              {formatDate(rates.effectiveDate)}
+              {formatDate(rates.effectiveDate)} · оновлюється автоматично
             </span>
             <button
               type="button"
               className="equivalent-refresh"
               onClick={refreshRates}
               disabled={ratesLoading}
-              title="Оновити курс NBP"
+              title="Оновити курс NBP зараз (зазвичай оновлюється автоматично)"
             >
               <RefreshCw
                 size={14}

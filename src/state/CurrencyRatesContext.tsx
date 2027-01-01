@@ -22,6 +22,7 @@ import {
 } from '../lib/exchangeRates'
 
 const DISPLAY_CURRENCY_KEY = 'family-budget-equivalent-currency'
+const RATES_CHECK_INTERVAL_MS = 30 * 60 * 1000
 
 interface CurrencyRatesContextValue {
   rates: ExchangeRates | null
@@ -60,8 +61,11 @@ export function CurrencyRatesProvider({ children }: { children: ReactNode }) {
   const [displayCurrency, setDisplayCurrencyState] =
     useState<EquivalentCurrency>(() => readDisplayCurrency())
   const loadStarted = useRef(false)
+  const loadingRef = useRef(false)
 
   const loadRates = useCallback(async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
     setRatesLoading(true)
     setRatesError(null)
     try {
@@ -73,6 +77,7 @@ export function CurrencyRatesProvider({ children }: { children: ReactNode }) {
         'Не вдалося завантажити курс NBP. Перевірте з’єднання й спробуйте ще раз.',
       )
     } finally {
+      loadingRef.current = false
       setRatesLoading(false)
     }
   }, [])
@@ -83,6 +88,37 @@ export function CurrencyRatesProvider({ children }: { children: ReactNode }) {
     loadStarted.current = true
     void loadRates()
   }, [initialRates, loadRates])
+
+  // Keep the NBP table fresh while the app is open: check periodically, when
+  // the tab regains visibility/focus and when the browser comes back online.
+  useEffect(() => {
+    const checkFreshness = () => {
+      if (document.visibilityState !== 'visible') return
+      if (loadingRef.current) return
+      if (rates && isRatesFresh(rates)) return
+      void loadRates()
+    }
+
+    const interval = window.setInterval(
+      checkFreshness,
+      RATES_CHECK_INTERVAL_MS,
+    )
+    const onFocus = () => checkFreshness()
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkFreshness()
+    }
+    const onOnline = () => checkFreshness()
+
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('online', onOnline)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', onOnline)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [loadRates, rates])
 
   useEffect(() => {
     const syncCurrency = (event: StorageEvent) => {

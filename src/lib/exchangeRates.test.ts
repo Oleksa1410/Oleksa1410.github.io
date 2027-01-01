@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   convertCurrency,
   equivalentTotals,
+  isRatesFresh,
   parseNbpRates,
 } from './exchangeRates'
 
@@ -43,6 +44,21 @@ describe('NBP exchange rates', () => {
         },
       ]),
     ).toThrow('UAH')
+  })
+
+  it('checks the cached table age against the refresh window', () => {
+    const fetchedAt = '2027-01-01T08:00:00.000Z'
+    const cached = {
+      base: 'PLN' as const,
+      source: 'NBP' as const,
+      effectiveDate: '2026-12-31',
+      fetchedAt,
+      rates,
+    }
+    const freshAt = Date.parse(fetchedAt) + 5 * 60 * 60 * 1000
+    const staleAt = Date.parse(fetchedAt) + 7 * 60 * 60 * 1000
+    expect(isRatesFresh(cached, freshAt)).toBe(true)
+    expect(isRatesFresh(cached, staleAt)).toBe(false)
   })
 
   it('converts cross-currency amounts', () => {
