@@ -15,7 +15,10 @@ import { requireNeon } from '../lib/neon'
 import { useAuth } from './AuthContext'
 import { normalizeCurrency } from '../lib/currency'
 import { sortAccountEntries } from '../lib/accounts'
-import { sortSavingsContributions } from '../lib/savings'
+import {
+  missingSavingsGoalIds,
+  sortSavingsContributions,
+} from '../lib/savings'
 import type {
   Account,
   AccountAdjustmentInput,
@@ -343,6 +346,48 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // RLS hides invites from non-owners; for them this is an empty list.
       if (inviteResult.error) throw inviteResult.error
 
+      let savingsGoals = rows(savingsGoalResult.data).map(normalizeSavingsGoal)
+      let savingsContributions = sortSavingsContributions(
+        rows(savingsContributionResult.data).map(
+          normalizeSavingsContribution,
+        ),
+      )
+
+      // Contributions always belong to a piggy bank (FK ON DELETE CASCADE).
+      // If history arrived without its piggy banks, the goals request was
+      // incomplete: retry the savings tables before treating history as deleted.
+      if (
+        missingSavingsGoalIds(savingsGoals, savingsContributions).length > 0
+      ) {
+        await new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 350)
+        })
+        const [goalRetry, contributionRetry] = await Promise.all([
+          client
+            .from('savings_goals')
+            .select('*')
+            .order('created_at', { ascending: true }),
+          client
+            .from('savings_contributions')
+            .select('*')
+            .order('occurred_on', { ascending: false })
+            .order('created_at', { ascending: false }),
+        ])
+        if (goalRetry.error) throw goalRetry.error
+        if (contributionRetry.error) throw contributionRetry.error
+        savingsGoals = rows(goalRetry.data).map(normalizeSavingsGoal)
+        savingsContributions = sortSavingsContributions(
+          rows(contributionRetry.data).map(normalizeSavingsContribution),
+        )
+        if (
+          missingSavingsGoalIds(savingsGoals, savingsContributions).length > 0
+        ) {
+          throw new Error(
+            'Дані скарбничок завантажилися не повністю. Оновіть сторінку.',
+          )
+        }
+      }
+
       setCategories(rows(categoryResult.data).map(normalizeCategory))
       setTransactions(
         sortTransactions(
@@ -350,16 +395,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         ),
       )
       setBudgets(rows(budgetResult.data).map(normalizeBudget))
-      setSavingsGoals(
-        rows(savingsGoalResult.data).map(normalizeSavingsGoal),
-      )
-      setSavingsContributions(
-        sortSavingsContributions(
-          rows(savingsContributionResult.data).map(
-            normalizeSavingsContribution,
-          ),
-        ),
-      )
+      setSavingsGoals(savingsGoals)
+      setSavingsContributions(savingsContributions)
       setAccounts(rows(accountResult.data).map(normalizeAccount))
       setAccountEntries(
         sortAccountEntries(

@@ -77,6 +77,18 @@ export function savingsBalanceAdjustment(
   }
 }
 
+export function missingSavingsGoalIds(
+  goals: SavingsGoal[],
+  contributions: SavingsContribution[],
+): string[] {
+  const goalIds = new Set(goals.map((goal) => goal.id))
+  const missing = new Set<string>()
+  for (const contribution of contributions) {
+    if (!goalIds.has(contribution.goal_id)) missing.add(contribution.goal_id)
+  }
+  return [...missing]
+}
+
 export function savingsProgress(
   goal: SavingsGoal,
   saved: number,

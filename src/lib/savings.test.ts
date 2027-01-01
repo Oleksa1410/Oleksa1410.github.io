@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SavingsContribution, SavingsGoal } from './types'
 import {
+  missingSavingsGoalIds,
   savedForGoal,
   savingGoalRows,
   savingsBalanceAdjustment,
@@ -47,6 +48,18 @@ describe('savings calculations', () => {
 
     expect(savedForGoal(contributions, 'goal-1')).toBe(9_000)
     expect(savedForGoal(contributions, 'goal-2')).toBe(50_000)
+  })
+
+  it('finds history rows whose piggy bank did not load', () => {
+    const contributions = [
+      contribution({ id: 'a' }),
+      contribution({ id: 'b', goal_id: 'goal-missing' }),
+      contribution({ id: 'c', goal_id: 'goal-missing' }),
+    ]
+    expect(missingSavingsGoalIds([goal()], contributions)).toEqual([
+      'goal-missing',
+    ])
+    expect(missingSavingsGoalIds([goal()], [contribution()])).toEqual([])
   })
 
   it('turns a balance edit into a correction movement', () => {
