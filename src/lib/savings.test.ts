@@ -138,12 +138,12 @@ describe('savings calculations', () => {
 
     const overview = savingsOverview(goals, contributions)
     expect(overview.currencies.map((item) => item.currency)).toEqual([
-      'UAH',
-      'USD',
       'PLN',
+      'USD',
+      'UAH',
     ])
     expect(overview.currencies.map((item) => item.saved)).toEqual([
-      12_000, 1_000, 2_000,
+      2_000, 1_000, 12_000,
     ])
   })
 })

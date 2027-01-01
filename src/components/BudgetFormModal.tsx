@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { BASE_CURRENCY, currencySymbol } from '../lib/currency'
 import { formatMonth } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { formatAmountInput, parseAmount } from '../lib/format'
@@ -126,7 +127,9 @@ export function BudgetFormModal({
         <div className="field">
           <label htmlFor="budget-amount">Ліміт на місяць</label>
           <div className="input-with-icon amount-input">
-            <span className="amount-prefix">₴</span>
+            <span className="amount-prefix">
+              {currencySymbol(BASE_CURRENCY)}
+            </span>
             <input
               id="budget-amount"
               type="text"

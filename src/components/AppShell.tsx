@@ -1,20 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowLeftRight,
   CreditCard,
+  Landmark,
   LayoutDashboard,
   Moon,
+  MoreHorizontal,
   PiggyBank,
   Plus,
   RefreshCw,
+  Settings,
   ShieldCheck,
   Sun,
   Target,
   Tags,
   Users,
 } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useTheme } from '../lib/theme'
 import { useAuth } from '../state/AuthContext'
 import { useData } from '../state/DataContext'
@@ -26,10 +29,17 @@ import { TransactionFormModal } from './TransactionFormModal'
 const mainNav = [
   { to: '/', label: 'Огляд', icon: LayoutDashboard, end: true, mobile: true },
   { to: '/transactions', label: 'Операції', icon: ArrowLeftRight, mobile: true },
+  { to: '/accounts', label: 'Рахунки', icon: Landmark, mobile: true },
   { to: '/budgets', label: 'Бюджети', icon: Target, mobile: true },
   { to: '/savings', label: 'Скарбнички', icon: PiggyBank, mobile: true },
-  { to: '/categories', label: 'Категорії', icon: Tags, mobile: true },
-  { to: '/members', label: 'Учасники', icon: Users, mobile: true },
+  { to: '/categories', label: 'Категорії', icon: Tags, mobile: false },
+  { to: '/members', label: 'Учасники', icon: Users, mobile: false },
+]
+
+const moreNav = [
+  { to: '/categories', label: 'Категорії', icon: Tags },
+  { to: '/members', label: 'Учасники', icon: Users },
+  { to: '/settings', label: 'Налаштування', icon: Settings },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -44,7 +54,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = useData()
   const [theme, toggleTheme] = useTheme()
   const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  const location = useLocation()
 
+  useEffect(() => {
+    setMobileMoreOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMoreOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [mobileMoreOpen])
+
+  const moreActive = moreNav.some((item) => location.pathname === item.to)
   const displayName = member?.display_name || user?.name || 'Користувач'
   const roleLabel = member?.role === 'owner' ? 'Власник' : 'Учасник'
 
@@ -221,6 +247,36 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
+      {mobileMoreOpen && (
+        <div className="mobile-more-layer">
+          <button
+            type="button"
+            className="mobile-more-backdrop"
+            aria-label="Закрити меню"
+            onClick={() => setMobileMoreOpen(false)}
+          />
+          <div className="mobile-more-menu" role="menu" aria-label="Інші розділи">
+            {moreNav.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `mobile-more-link${isActive ? ' active' : ''}`
+                  }
+                  role="menuitem"
+                  onClick={() => setMobileMoreOpen(false)}
+                >
+                  <Icon size={18} />
+                  <span>{item.label}</span>
+                </NavLink>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       <nav className="mobile-nav" aria-label="Мобільна навігація">
         {mainNav
           .filter((item) => item.mobile)
@@ -240,6 +296,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
             )
           })}
+        <button
+          type="button"
+          className={`mobile-nav-link mobile-more-trigger${
+            moreActive || mobileMoreOpen ? ' active' : ''
+          }`}
+          aria-haspopup="menu"
+          aria-expanded={mobileMoreOpen}
+          onClick={() => setMobileMoreOpen((open) => !open)}
+        >
+          <MoreHorizontal size={20} strokeWidth={2} />
+          <span>Ще</span>
+        </button>
       </nav>
 
       <TransactionFormModal

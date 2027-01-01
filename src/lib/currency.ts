@@ -1,8 +1,9 @@
 import type { CurrencyCode } from './types'
 
-export const CURRENCY_CODES: CurrencyCode[] = ['UAH', 'USD', 'EUR', 'PLN']
+export const BASE_CURRENCY: CurrencyCode = 'PLN'
+export const CURRENCY_CODES: CurrencyCode[] = ['PLN', 'EUR', 'USD', 'UAH']
 
-export const EQUIVALENT_CURRENCIES = ['PLN', 'USD', 'EUR'] as const
+export const EQUIVALENT_CURRENCIES = ['PLN', 'EUR', 'USD', 'UAH'] as const
 export type EquivalentCurrency = (typeof EQUIVALENT_CURRENCIES)[number]
 export const DEFAULT_EQUIVALENT_CURRENCY: EquivalentCurrency = 'PLN'
 
@@ -10,10 +11,10 @@ export const CURRENCY_META: Record<
   CurrencyCode,
   { code: CurrencyCode; symbol: string; name: string }
 > = {
-  UAH: { code: 'UAH', symbol: '₴', name: 'Гривня' },
-  USD: { code: 'USD', symbol: '$', name: 'Долар США' },
-  EUR: { code: 'EUR', symbol: '€', name: 'Євро' },
   PLN: { code: 'PLN', symbol: 'zł', name: 'Злотий' },
+  EUR: { code: 'EUR', symbol: '€', name: 'Євро' },
+  USD: { code: 'USD', symbol: '$', name: 'Долар США' },
+  UAH: { code: 'UAH', symbol: '₴', name: 'Гривня' },
 }
 
 export interface CurrencyFormatOptions {
@@ -29,7 +30,7 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
 }
 
 export function normalizeCurrency(value: unknown): CurrencyCode {
-  return isCurrencyCode(value) ? value : 'UAH'
+  return isCurrencyCode(value) ? value : BASE_CURRENCY
 }
 
 export function isEquivalentCurrency(

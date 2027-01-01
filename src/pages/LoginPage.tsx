@@ -9,6 +9,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AuthForm } from '../components/AuthForm'
 import { FullScreenLoader } from '../components/Loader'
 import { Logo } from '../components/Logo'
+import { formatMoney } from '../lib/format'
 import { useAuth } from '../state/AuthContext'
 
 export function LoginPage() {
@@ -43,7 +44,7 @@ export function LoginPage() {
         <div className="auth-preview" aria-hidden="true">
           <div className="auth-preview-card">
             <span>Цього місяця</span>
-            <strong>₴ 48 250</strong>
+            <strong>{formatMoney(48_250)}</strong>
             <div className="auth-preview-bars">
               <i style={{ height: '44%' }} />
               <i style={{ height: '72%' }} />
@@ -57,7 +58,7 @@ export function LoginPage() {
             <PiggyBank size={17} />
             <span>
               <small>Відкладено</small>
-              <strong>₴ 12 400</strong>
+              <strong>{formatMoney(12_400)}</strong>
             </span>
           </div>
         </div>

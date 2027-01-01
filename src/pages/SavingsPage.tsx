@@ -15,7 +15,11 @@ import { GoalFormModal } from '../components/GoalFormModal'
 import { PageHeader } from '../components/PageHeader'
 import { SavingsEquivalentPanel } from '../components/SavingsEquivalent'
 import { useToast } from '../components/Toast'
-import { CURRENCY_META, formatCurrency } from '../lib/currency'
+import {
+  BASE_CURRENCY,
+  CURRENCY_META,
+  formatCurrency,
+} from '../lib/currency'
 import { formatDate, formatDay, todayISO } from '../lib/dates'
 import { percent } from '../lib/format'
 import { pluralizeUk } from '../lib/plural'
@@ -64,8 +68,8 @@ export function SavingsPage() {
 
   const today = todayISO()
   const deletedContributionCurrency = contributionToDelete
-    ? goalsById.get(contributionToDelete.goal_id)?.currency ?? 'UAH'
-    : 'UAH'
+    ? goalsById.get(contributionToDelete.goal_id)?.currency ?? BASE_CURRENCY
+    : BASE_CURRENCY
 
   const openGoalForm = (goal: SavingsGoal | null) => {
     setEditingGoal(goal)
@@ -94,7 +98,7 @@ export function SavingsPage() {
       <PageHeader
         eyebrow="Накопичення"
         title="Скарбнички"
-        subtitle="Відкладайте кошти на конкретні речі в гривнях, доларах, євро або злотих — і бачте, скільки вже зібрано."
+        subtitle="Відкладайте кошти на конкретні речі у злотих, євро, доларах або гривнях — і бачте, скільки вже зібрано."
         actions={
           <button
             type="button"
@@ -349,7 +353,7 @@ export function SavingsPage() {
           <div className="savings-history-list">
             {history.map((item) => {
               const goal = goalsById.get(item.goal_id)
-              const currency = goal?.currency ?? 'UAH'
+              const currency = goal?.currency ?? BASE_CURRENCY
               return (
                 <div className="savings-history-row" key={item.id}>
                   <CategoryIcon

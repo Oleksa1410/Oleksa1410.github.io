@@ -9,6 +9,7 @@ import {
   OwnerSetup,
   SetupRequiredPage,
 } from './pages/AccessPages'
+import { AccountsPage } from './pages/AccountsPage'
 import { BudgetsPage } from './pages/BudgetsPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -50,6 +51,7 @@ function ProtectedApp() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
+            <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/budgets" element={<BudgetsPage />} />
             <Route path="/savings" element={<SavingsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />

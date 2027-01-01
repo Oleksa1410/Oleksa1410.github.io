@@ -58,13 +58,15 @@
 - `categories` — категорії витрат і доходів;
 - `transactions` — операції;
 - `budgets` — місячні ліміти;
-- `savings_goals` — скарбнички (сума, валюта UAH/USD/EUR/PLN, дедлайн, нотатка);
+- `accounts` — банківські рахунки, картки й готівка (назва, банк, тип, валюта, початковий залишок);
+- `account_entries` — рухи за рахунками: ручні коригування та парні записи переказів (списання/зарахування);
+- `savings_goals` — скарбнички (сума, валюта PLN/EUR/USD/UAH, дедлайн, нотатка);
 - `savings_contributions` — внески та зняття коштів зі скарбничок;
 - RLS-політики: дані бачать лише учасники, запрошення — лише власник;
 - функції `bootstrap_owner`, `bootstrap_available`, `redeem_invite`, `get_invite_info`, `update_my_name`;
 - 18 стартових категорій.
 
-Скрипт можна запускати повторно — він використовує `if not exists`, `create or replace` і не дублює стартові категорії. Якщо база вже налаштована, застосуйте послідовно [`neon/migrations/001_savings_goals.sql`](neon/migrations/001_savings_goals.sql), [`neon/migrations/002_goal_currency.sql`](neon/migrations/002_goal_currency.sql) та [`neon/migrations/003_goal_target_zero.sql`](neon/migrations/003_goal_target_zero.sql), а потім натисніть **Refresh schema cache** у Data API.
+Скрипт можна запускати повторно — він використовує `if not exists`, `create or replace` і не дублює стартові категорії. Якщо база вже налаштована, застосуйте послідовно [`neon/migrations/001_savings_goals.sql`](neon/migrations/001_savings_goals.sql), [`neon/migrations/002_goal_currency.sql`](neon/migrations/002_goal_currency.sql), [`neon/migrations/003_goal_target_zero.sql`](neon/migrations/003_goal_target_zero.sql), [`neon/migrations/004_default_currency_pln.sql`](neon/migrations/004_default_currency_pln.sql) та [`neon/migrations/005_accounts.sql`](neon/migrations/005_accounts.sql), а потім натисніть **Refresh schema cache** у Data API.
 
 ## 5. Додайте адреси Neon у застосунок
 
@@ -150,6 +152,7 @@ npm run dev
 - Щоб двічі не вводити пароль, сесія зберігається в cookie Neon Auth (`credentials: 'include'` у клієнті).
 - Автооновлення даних — раз на 60 секунд і під час повернення на вкладку. Realtime-каналу немає; зміни з іншого пристрою можуть з’явитися із затримкою до хвилини.
 - Загальний еквівалент скарбничок бере курси з відкритого API NBP (таблиця A) просто з браузера. Останній успішний курс кешується на 6 годин; якщо API недоступний, окремі підсумки за валютами працюють далі.
+- Основна валюта операцій і бюджетів — PLN. Рахунки й картки мають власні валюти (PLN/EUR/USD/UAH), а перекази між ними та ручні коригування змінюють лише залишки рахунків, не створюючи операцій доходу/витрати.
 
 ## 10. Типові проблеми
 

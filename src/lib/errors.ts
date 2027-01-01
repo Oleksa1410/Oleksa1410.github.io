@@ -122,6 +122,9 @@ export function errorMessage(error: unknown): string {
   if (lower.includes('goal_currency_locked')) {
     return 'Валюта скарбнички не змінюється, бо в ній уже є внески.'
   }
+  if (lower.includes('account_currency_locked')) {
+    return 'Валюта рахунку не змінюється, бо по ньому вже є рухи коштів.'
+  }
   if (
     lower.includes('violates') ||
     lower.includes('duplicate key') ||

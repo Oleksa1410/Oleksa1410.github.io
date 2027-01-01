@@ -6,7 +6,11 @@ import {
   CalendarDays,
   StickyNote,
 } from 'lucide-react'
-import { currencySymbol, formatCurrency } from '../lib/currency'
+import {
+  BASE_CURRENCY,
+  currencySymbol,
+  formatCurrency,
+} from '../lib/currency'
 import { todayISO } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { parseAmount } from '../lib/format'
@@ -40,7 +44,7 @@ export function ContributionFormModal({
   const [error, setError] = useState<string | null>(null)
 
   const saved = goal ? savedForGoal(savingsContributions, goal.id) : 0
-  const currency = goal?.currency ?? 'UAH'
+  const currency = goal?.currency ?? BASE_CURRENCY
 
   useEffect(() => {
     if (!open) return

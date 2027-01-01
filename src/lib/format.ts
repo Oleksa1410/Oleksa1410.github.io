@@ -1,4 +1,4 @@
-import { formatCurrency } from './currency'
+import { BASE_CURRENCY, formatCurrency } from './currency'
 
 export function parseAmount(value: string): number {
   const normalized = value.replace(/\s/g, '').replace(',', '.')
@@ -14,7 +14,7 @@ export function formatMoney(
   value: number,
   options: { sign?: 'auto' | 'always' | 'never'; decimals?: boolean } = {},
 ): string {
-  return formatCurrency(value, 'UAH', options)
+  return formatCurrency(value, BASE_CURRENCY, options)
 }
 
 export function formatNumber(value: number): string {

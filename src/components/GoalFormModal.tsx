@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CalendarDays, PiggyBank, StickyNote, Target } from 'lucide-react'
 import {
+  BASE_CURRENCY,
   CURRENCY_CODES,
   CURRENCY_META,
   currencySymbol,
@@ -40,7 +41,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
   const [name, setName] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
   const [initialAmount, setInitialAmount] = useState('')
-  const [currency, setCurrency] = useState<CurrencyCode>('UAH')
+  const [currency, setCurrency] = useState<CurrencyCode>(BASE_CURRENCY)
   const [targetDate, setTargetDate] = useState('')
   const [note, setNote] = useState('')
   const [icon, setIcon] = useState('🎯')
@@ -53,7 +54,7 @@ export function GoalFormModal({ open, onClose, goal }: GoalFormModalProps) {
     setName(goal?.name ?? '')
     setTargetAmount(goal ? formatAmountInput(goal.target_amount) : '')
     setInitialAmount('')
-    setCurrency(goal?.currency ?? 'UAH')
+    setCurrency(goal?.currency ?? BASE_CURRENCY)
     setTargetDate(goal?.target_date ?? '')
     setNote(goal?.note ?? '')
     setIcon(goal?.icon ?? '🎯')

@@ -81,8 +81,8 @@ create table if not exists public.savings_goals (
     check (char_length(btrim(name)) between 1 and 80),
   target_amount numeric(12, 2) not null
     check (target_amount >= 0),
-  currency text not null default 'UAH'
-    check (currency in ('UAH', 'USD', 'EUR', 'PLN')),
+  currency text not null default 'PLN'
+    check (currency in ('PLN', 'EUR', 'USD', 'UAH')),
   target_date date,
   note text
     check (note is null or char_length(note) <= 500),
@@ -110,6 +110,37 @@ create table if not exists public.savings_contributions (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.accounts (
+  id uuid primary key default gen_random_uuid(),
+  name text not null
+    check (char_length(btrim(name)) between 1 and 80),
+  bank text
+    check (bank is null or char_length(btrim(bank)) <= 80),
+  kind text not null default 'bank'
+    check (kind in ('bank', 'card', 'cash')),
+  currency text not null default 'PLN'
+    check (currency in ('PLN', 'EUR', 'USD', 'UAH')),
+  opening_balance numeric(12, 2) not null default 0,
+  created_by text references public.members(user_id) on delete set null
+    default auth.user_id(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.account_entries (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  amount numeric(12, 2) not null
+    check (amount <> 0),
+  occurred_on date not null default current_date,
+  note text
+    check (note is null or char_length(note) <= 500),
+  transfer_id uuid,
+  created_by text references public.members(user_id) on delete set null
+    default auth.user_id(),
+  created_at timestamptz not null default now()
+);
+
 create index if not exists transactions_occurred_on_idx
   on public.transactions (occurred_on desc);
 create index if not exists budgets_month_idx
@@ -120,6 +151,14 @@ create index if not exists savings_contributions_goal_idx
   on public.savings_contributions (goal_id, occurred_on desc, created_at desc);
 create index if not exists savings_contributions_occurred_on_idx
   on public.savings_contributions (occurred_on desc);
+create index if not exists accounts_created_at_idx
+  on public.accounts (created_at);
+create index if not exists account_entries_account_idx
+  on public.account_entries (account_id, occurred_on desc, created_at desc);
+create index if not exists account_entries_transfer_idx
+  on public.account_entries (transfer_id);
+create index if not exists account_entries_occurred_on_idx
+  on public.account_entries (occurred_on desc, created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- Допоміжні функції
@@ -322,6 +361,11 @@ create trigger savings_goals_touch_updated_at
 before update on public.savings_goals
 for each row execute function public.touch_updated_at();
 
+drop trigger if exists accounts_touch_updated_at on public.accounts;
+create trigger accounts_touch_updated_at
+before update on public.accounts
+for each row execute function public.touch_updated_at();
+
 -- Не дає зняти зі скарбнички більше, ніж у ній накопичено.
 create or replace function public.savings_contribution_guard()
 returns trigger
@@ -385,6 +429,32 @@ create trigger savings_goals_currency_guard
 before update of currency on public.savings_goals
 for each row execute function public.savings_goal_currency_guard();
 
+-- Після першого руху коштів валюту рахунку змінювати не можна.
+create or replace function public.account_currency_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.currency is distinct from old.currency
+     and exists (
+       select 1
+       from public.account_entries
+       where account_id = old.id
+     ) then
+    raise exception 'account_currency_locked';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists accounts_currency_guard on public.accounts;
+create trigger accounts_currency_guard
+before update of currency on public.accounts
+for each row execute function public.account_currency_guard();
+
 -- ---------------------------------------------------------------------------
 -- RLS
 -- ---------------------------------------------------------------------------
@@ -396,6 +466,8 @@ alter table public.transactions enable row level security;
 alter table public.budgets enable row level security;
 alter table public.savings_goals enable row level security;
 alter table public.savings_contributions enable row level security;
+alter table public.accounts enable row level security;
+alter table public.account_entries enable row level security;
 
 drop policy if exists "members_select" on public.members;
 create policy "members_select"
@@ -588,6 +660,62 @@ for delete
 to authenticated
 using ((select public.is_member()));
 
+drop policy if exists "accounts_select_members" on public.accounts;
+create policy "accounts_select_members"
+on public.accounts
+for select
+to authenticated
+using ((select public.is_member()));
+
+drop policy if exists "accounts_insert_members" on public.accounts;
+create policy "accounts_insert_members"
+on public.accounts
+for insert
+to authenticated
+with check (
+  (select public.is_member())
+  and created_by = auth.user_id()
+);
+
+drop policy if exists "accounts_update_members" on public.accounts;
+create policy "accounts_update_members"
+on public.accounts
+for update
+to authenticated
+using ((select public.is_member()))
+with check ((select public.is_member()));
+
+drop policy if exists "accounts_delete_members" on public.accounts;
+create policy "accounts_delete_members"
+on public.accounts
+for delete
+to authenticated
+using ((select public.is_member()));
+
+drop policy if exists "account_entries_select_members" on public.account_entries;
+create policy "account_entries_select_members"
+on public.account_entries
+for select
+to authenticated
+using ((select public.is_member()));
+
+drop policy if exists "account_entries_insert_members" on public.account_entries;
+create policy "account_entries_insert_members"
+on public.account_entries
+for insert
+to authenticated
+with check (
+  (select public.is_member())
+  and created_by = auth.user_id()
+);
+
+drop policy if exists "account_entries_delete_members" on public.account_entries;
+create policy "account_entries_delete_members"
+on public.account_entries
+for delete
+to authenticated
+using ((select public.is_member()));
+
 -- ---------------------------------------------------------------------------
 -- Права доступу для Data API
 -- ---------------------------------------------------------------------------
@@ -601,6 +729,8 @@ grant select, insert, update, delete on public.budgets to authenticated;
 grant select, insert, delete on public.invites to authenticated;
 grant select, insert, update, delete on public.savings_goals to authenticated;
 grant select, insert, delete on public.savings_contributions to authenticated;
+grant select, insert, update, delete on public.accounts to authenticated;
+grant select, insert, delete on public.account_entries to authenticated;
 
 revoke all on function public.is_member() from public;
 revoke all on function public.is_owner() from public;
@@ -612,6 +742,7 @@ revoke all on function public.update_my_name(text) from public;
 revoke all on function public.touch_updated_at() from public;
 revoke all on function public.savings_contribution_guard() from public;
 revoke all on function public.savings_goal_currency_guard() from public;
+revoke all on function public.account_currency_guard() from public;
 
 grant execute on function public.is_member() to authenticated;
 grant execute on function public.is_owner() to authenticated;
@@ -623,6 +754,7 @@ grant execute on function public.update_my_name(text) to authenticated;
 grant execute on function public.touch_updated_at() to authenticated;
 grant execute on function public.savings_contribution_guard() to authenticated;
 grant execute on function public.savings_goal_currency_guard() to authenticated;
+grant execute on function public.account_currency_guard() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Стартові категорії

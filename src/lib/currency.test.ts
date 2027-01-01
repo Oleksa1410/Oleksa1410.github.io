@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { currencySymbol, formatCurrency, normalizeCurrency } from './currency'
+import {
+  CURRENCY_CODES,
+  EQUIVALENT_CURRENCIES,
+  currencySymbol,
+  formatCurrency,
+  normalizeCurrency,
+} from './currency'
+import { formatMoney } from './format'
 
 describe('currency helpers', () => {
+  it('keeps zloty as the main currency and Ukrainian hryvnia last', () => {
+    expect(CURRENCY_CODES).toEqual(['PLN', 'EUR', 'USD', 'UAH'])
+    expect(EQUIVALENT_CURRENCIES).toEqual(['PLN', 'EUR', 'USD', 'UAH'])
+    expect(formatMoney(1200)).toContain('zł')
+  })
+
   it('normalizes unsupported values to the default currency', () => {
     expect(normalizeCurrency('USD')).toBe('USD')
     expect(normalizeCurrency('PLN')).toBe('PLN')
-    expect(normalizeCurrency('GBP')).toBe('UAH')
-    expect(normalizeCurrency(null)).toBe('UAH')
+    expect(normalizeCurrency('GBP')).toBe('PLN')
+    expect(normalizeCurrency(null)).toBe('PLN')
   })
 
   it('formats amounts with the selected currency', () => {

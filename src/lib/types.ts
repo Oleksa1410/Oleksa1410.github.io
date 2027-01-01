@@ -60,7 +60,7 @@ export interface Budget {
 }
 
 export type SavingsFlow = 'deposit' | 'withdrawal'
-export type CurrencyCode = 'UAH' | 'USD' | 'EUR' | 'PLN'
+export type CurrencyCode = 'PLN' | 'EUR' | 'USD' | 'UAH'
 
 export interface SavingsGoal {
   id: string
@@ -101,6 +101,55 @@ export interface SavingsContributionInput {
   goal_id: string
   type: SavingsFlow
   amount: number
+  occurred_on: string
+  note: string
+}
+
+export type AccountKind = 'bank' | 'card' | 'cash'
+
+export interface Account {
+  id: string
+  name: string
+  bank: string | null
+  kind: AccountKind
+  currency: CurrencyCode
+  opening_balance: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AccountInput {
+  name: string
+  bank: string
+  kind: AccountKind
+  currency: CurrencyCode
+  opening_balance: number
+}
+
+export interface AccountEntry {
+  id: string
+  account_id: string
+  amount: number
+  occurred_on: string
+  note: string | null
+  transfer_id: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export interface AccountAdjustmentInput {
+  account_id: string
+  amount: number
+  occurred_on: string
+  note: string
+}
+
+export interface AccountTransferInput {
+  from_account_id: string
+  to_account_id: string
+  from_amount: number
+  to_amount: number
   occurred_on: string
   note: string
 }

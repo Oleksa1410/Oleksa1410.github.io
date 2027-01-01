@@ -8,6 +8,7 @@ import {
   Tags,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { BASE_CURRENCY, currencySymbol } from '../lib/currency'
 import { todayISO } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { formatAmountInput, parseAmount } from '../lib/format'
@@ -162,7 +163,9 @@ export function TransactionFormModal({
         <div className="field">
           <label htmlFor="transaction-amount">Сума</label>
           <div className="input-with-icon amount-input">
-            <span className="amount-prefix">₴</span>
+            <span className="amount-prefix">
+              {currencySymbol(BASE_CURRENCY)}
+            </span>
             <input
               id="transaction-amount"
               type="text"

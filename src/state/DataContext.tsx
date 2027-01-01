@@ -14,8 +14,15 @@ import { createInviteCode } from '../lib/invite'
 import { requireNeon } from '../lib/neon'
 import { useAuth } from './AuthContext'
 import { normalizeCurrency } from '../lib/currency'
+import { sortAccountEntries } from '../lib/accounts'
 import { sortSavingsContributions } from '../lib/savings'
 import type {
+  Account,
+  AccountAdjustmentInput,
+  AccountEntry,
+  AccountInput,
+  AccountKind,
+  AccountTransferInput,
   Budget,
   Category,
   CategoryInput,
@@ -40,6 +47,8 @@ interface DataContextValue {
   budgets: Budget[]
   savingsGoals: SavingsGoal[]
   savingsContributions: SavingsContribution[]
+  accounts: Account[]
+  accountEntries: AccountEntry[]
   members: Member[]
   invites: Invite[]
   refresh: () => Promise<void>
@@ -66,6 +75,13 @@ interface DataContextValue {
     input: SavingsContributionInput,
   ) => Promise<SavingsContribution>
   deleteSavingsContribution: (id: string) => Promise<void>
+  addAccount: (input: AccountInput) => Promise<Account>
+  updateAccount: (id: string, input: AccountInput) => Promise<Account>
+  deleteAccount: (id: string) => Promise<void>
+  addAccountAdjustment: (input: AccountAdjustmentInput) => Promise<AccountEntry>
+  deleteAccountEntry: (id: string) => Promise<void>
+  addAccountTransfer: (input: AccountTransferInput) => Promise<AccountEntry[]>
+  deleteAccountTransfer: (transferId: string) => Promise<void>
   createInvite: (input: InviteInput) => Promise<Invite>
   deleteInvite: (code: string) => Promise<void>
   removeMember: (userId: string) => Promise<void>
@@ -171,6 +187,38 @@ function normalizeSavingsContribution(
   }
 }
 
+function normalizeAccountKind(value: unknown): AccountKind {
+  return value === 'card' || value === 'cash' ? value : 'bank'
+}
+
+function normalizeAccount(row: Record<string, unknown>): Account {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    bank: typeof row.bank === 'string' ? row.bank : null,
+    kind: normalizeAccountKind(row.kind),
+    currency: normalizeCurrency(row.currency),
+    opening_balance: numberValue(row.opening_balance),
+    created_by: typeof row.created_by === 'string' ? row.created_by : null,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  }
+}
+
+function normalizeAccountEntry(row: Record<string, unknown>): AccountEntry {
+  return {
+    id: String(row.id),
+    account_id: String(row.account_id),
+    amount: numberValue(row.amount),
+    occurred_on: String(row.occurred_on),
+    note: typeof row.note === 'string' ? row.note : null,
+    transfer_id:
+      typeof row.transfer_id === 'string' ? row.transfer_id : null,
+    created_by: typeof row.created_by === 'string' ? row.created_by : null,
+    created_at: String(row.created_at),
+  }
+}
+
 function normalizeMember(row: Record<string, unknown>): Member {
   return {
     user_id: String(row.user_id),
@@ -223,6 +271,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [savingsContributions, setSavingsContributions] = useState<
     SavingsContribution[]
   >([])
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const [accountEntries, setAccountEntries] = useState<AccountEntry[]>([])
   const [members, setMembers] = useState<Member[]>([])
   const [invites, setInvites] = useState<Invite[]>([])
   const loadedRef = useRef(false)
@@ -241,6 +291,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         budgetResult,
         savingsGoalResult,
         savingsContributionResult,
+        accountResult,
+        accountEntryResult,
         memberResult,
         inviteResult,
       ] = await Promise.all([
@@ -264,6 +316,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
           .select('*')
           .order('occurred_on', { ascending: false })
           .order('created_at', { ascending: false }),
+        client.from('accounts').select('*').order('created_at', { ascending: true }),
+        client
+          .from('account_entries')
+          .select('*')
+          .order('occurred_on', { ascending: false })
+          .order('created_at', { ascending: false }),
         client
           .from('members')
           .select('*')
@@ -279,6 +337,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (budgetResult.error) throw budgetResult.error
       if (savingsGoalResult.error) throw savingsGoalResult.error
       if (savingsContributionResult.error) throw savingsContributionResult.error
+      if (accountResult.error) throw accountResult.error
+      if (accountEntryResult.error) throw accountEntryResult.error
       if (memberResult.error) throw memberResult.error
       // RLS hides invites from non-owners; for them this is an empty list.
       if (inviteResult.error) throw inviteResult.error
@@ -298,6 +358,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
           rows(savingsContributionResult.data).map(
             normalizeSavingsContribution,
           ),
+        ),
+      )
+      setAccounts(rows(accountResult.data).map(normalizeAccount))
+      setAccountEntries(
+        sortAccountEntries(
+          rows(accountEntryResult.data).map(normalizeAccountEntry),
         ),
       )
       setMembers(rows(memberResult.data).map(normalizeMember))
@@ -618,6 +684,131 @@ export function DataProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const addAccount = useCallback(async (input: AccountInput) => {
+    const client = requireNeon()
+    const result = await client
+      .from('accounts')
+      .insert({
+        name: input.name.trim(),
+        bank: input.bank.trim() || null,
+        kind: input.kind,
+        currency: input.currency,
+        opening_balance: input.opening_balance,
+      })
+      .select('*')
+      .single()
+    const row = normalizeAccount(singleRow(checkResult(result)))
+    setAccounts((items) => [...items, row])
+    return row
+  }, [])
+
+  const updateAccount = useCallback(async (id: string, input: AccountInput) => {
+    const client = requireNeon()
+    const result = await client
+      .from('accounts')
+      .update({
+        name: input.name.trim(),
+        bank: input.bank.trim() || null,
+        kind: input.kind,
+        currency: input.currency,
+        opening_balance: input.opening_balance,
+      })
+      .eq('id', id)
+      .select('*')
+      .single()
+    const row = normalizeAccount(singleRow(checkResult(result)))
+    setAccounts((items) =>
+      items.map((account) => (account.id === id ? row : account)),
+    )
+    return row
+  }, [])
+
+  const deleteAccount = useCallback(async (id: string) => {
+    const client = requireNeon()
+    const result = await client.from('accounts').delete().eq('id', id)
+    checkResult(result)
+    setAccounts((items) => items.filter((account) => account.id !== id))
+    setAccountEntries((items) =>
+      items.filter((entry) => entry.account_id !== id),
+    )
+  }, [])
+
+  const addAccountAdjustment = useCallback(
+    async (input: AccountAdjustmentInput) => {
+      const client = requireNeon()
+      const result = await client
+        .from('account_entries')
+        .insert({
+          account_id: input.account_id,
+          amount: input.amount,
+          occurred_on: input.occurred_on,
+          note: input.note.trim() || null,
+        })
+        .select('*')
+        .single()
+      const row = normalizeAccountEntry(singleRow(checkResult(result)))
+      setAccountEntries((items) => sortAccountEntries([row, ...items]))
+      return row
+    },
+    [],
+  )
+
+  const deleteAccountEntry = useCallback(async (id: string) => {
+    const client = requireNeon()
+    const result = await client
+      .from('account_entries')
+      .delete()
+      .eq('id', id)
+    checkResult(result)
+    setAccountEntries((items) => items.filter((entry) => entry.id !== id))
+  }, [])
+
+  const addAccountTransfer = useCallback(async (input: AccountTransferInput) => {
+    if (input.from_account_id === input.to_account_id) {
+      throw new Error('Оберіть два різні рахунки.')
+    }
+    if (!(input.from_amount > 0) || !(input.to_amount > 0)) {
+      throw new Error('Суми переказу мають бути більшими за нуль.')
+    }
+    const client = requireNeon()
+    const transferId = globalThis.crypto.randomUUID()
+    const note = input.note.trim() || null
+    const result = await client
+      .from('account_entries')
+      .insert([
+        {
+          account_id: input.from_account_id,
+          amount: -Math.abs(input.from_amount),
+          occurred_on: input.occurred_on,
+          note,
+          transfer_id: transferId,
+        },
+        {
+          account_id: input.to_account_id,
+          amount: Math.abs(input.to_amount),
+          occurred_on: input.occurred_on,
+          note,
+          transfer_id: transferId,
+        },
+      ])
+      .select('*')
+    const inserted = rows(checkResult(result)).map(normalizeAccountEntry)
+    setAccountEntries((items) => sortAccountEntries([...inserted, ...items]))
+    return inserted
+  }, [])
+
+  const deleteAccountTransfer = useCallback(async (transferId: string) => {
+    const client = requireNeon()
+    const result = await client
+      .from('account_entries')
+      .delete()
+      .eq('transfer_id', transferId)
+    checkResult(result)
+    setAccountEntries((items) =>
+      items.filter((entry) => entry.transfer_id !== transferId),
+    )
+  }, [])
+
   const createInvite = useCallback(
     async (input: InviteInput) => {
       const client = requireNeon()
@@ -664,6 +855,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       budgets,
       savingsGoals,
       savingsContributions,
+      accounts,
+      accountEntries,
       members,
       invites,
       refresh,
@@ -681,6 +874,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteSavingsGoal,
       addSavingsContribution,
       deleteSavingsContribution,
+      addAccount,
+      updateAccount,
+      deleteAccount,
+      addAccountAdjustment,
+      deleteAccountEntry,
+      addAccountTransfer,
+      deleteAccountTransfer,
       createInvite,
       deleteInvite,
       removeMember,
@@ -695,6 +895,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       budgets,
       savingsGoals,
       savingsContributions,
+      accounts,
+      accountEntries,
       members,
       invites,
       refresh,
@@ -712,6 +914,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteSavingsGoal,
       addSavingsContribution,
       deleteSavingsContribution,
+      addAccount,
+      updateAccount,
+      deleteAccount,
+      addAccountAdjustment,
+      deleteAccountEntry,
+      addAccountTransfer,
+      deleteAccountTransfer,
       createInvite,
       deleteInvite,
       removeMember,
