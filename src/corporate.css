@@ -813,6 +813,17 @@ textarea:disabled,
   box-shadow: var(--shadow-xs);
 }
 
+.summary-balance-caption {
+  color: var(--muted);
+  font-size: 0.59rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.summary-item.balance.negative > strong {
+  color: var(--expense);
+}
+
 .search-field {
   border-color: var(--line);
   background: color-mix(in srgb, var(--surface) 86%, transparent);

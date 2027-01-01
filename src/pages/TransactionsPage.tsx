@@ -18,8 +18,10 @@ import { CategoryIcon } from '../components/CategoryIcon'
 import { useToast } from '../components/Toast'
 import {
   monthTransactions,
+  roundMoney,
   summarize,
 } from '../lib/budget'
+import { accountFundsInCurrency } from '../lib/accounts'
 import {
   currentMonthKey,
   defaultDateForMonth,
@@ -27,14 +29,23 @@ import {
   formatMonth,
   weekday,
 } from '../lib/dates'
+import { BASE_CURRENCY } from '../lib/currency'
 import { formatMoney } from '../lib/format'
+import { useCurrencyRates } from '../state/CurrencyRatesContext'
 import { useData } from '../state/DataContext'
 import type { Transaction, TxKind } from '../lib/types'
 
 type TypeFilter = 'all' | TxKind
 
 export function TransactionsPage() {
-  const { categories, transactions, deleteTransaction } = useData()
+  const {
+    categories,
+    transactions,
+    accounts,
+    accountEntries,
+    deleteTransaction,
+  } = useData()
+  const { rates, ratesLoading } = useCurrencyRates()
   const { push } = useToast()
   const [monthKey, setMonthKey] = useState(currentMonthKey())
   const [query, setQuery] = useState('')
@@ -54,6 +65,40 @@ export function TransactionsPage() {
     [monthKey, transactions],
   )
   const summary = useMemo(() => summarize(monthTx), [monthTx])
+  const accountFunds = useMemo(
+    () =>
+      accountFundsInCurrency(
+        accounts,
+        accountEntries,
+        BASE_CURRENCY,
+        rates?.rates ?? null,
+      ),
+    [accountEntries, accounts, rates],
+  )
+  const totalBalance = roundMoney(summary.balance + accountFunds.total)
+  const hasAccounts = accounts.length > 0
+  const balanceIsApproximate = accountFunds.convertedCurrencies.length > 0
+  const balanceHasMissingRates = accountFunds.missingCurrencies.length > 0
+  const balanceCaption = !hasAccounts
+    ? null
+    : balanceHasMissingRates
+      ? ratesLoading
+        ? 'з рахунками · завантажуємо курс NBP…'
+        : 'з рахунками · курс NBP недоступний'
+      : balanceIsApproximate
+        ? 'з рахунками · курс NBP'
+        : 'з рахунками'
+  const balanceTitle = hasAccounts
+    ? `Доходи − витрати за вибраний місяць + поточні залишки на рахунках${
+        balanceIsApproximate
+          ? '; іноземні валюти — за курсом NBP'
+          : ''
+      }${
+        balanceHasMissingRates
+          ? '; частину рахунків не додано через відсутність курсу NBP'
+          : ''
+      }`
+    : 'Доходи мінус витрати за вибраний місяць'
 
   const hasFilters =
     query.trim() !== '' || typeFilter !== 'all' || categoryFilter !== 'all'
@@ -141,9 +186,17 @@ export function TransactionsPage() {
             <strong>{formatMoney(summary.expense)}</strong>
           </div>
         </div>
-        <div className="summary-item balance">
-          <span>Баланс</span>
-          <strong>{formatMoney(summary.balance)}</strong>
+        <div
+          className={`summary-item balance${totalBalance < 0 ? ' negative' : ''}`}
+        >
+          <span title={balanceTitle}>Баланс</span>
+          <strong title={balanceTitle}>
+            {balanceIsApproximate ? '≈ ' : ''}
+            {formatMoney(totalBalance)}
+          </strong>
+          {balanceCaption && (
+            <small className="summary-balance-caption">{balanceCaption}</small>
+          )}
         </div>
       </section>
 
