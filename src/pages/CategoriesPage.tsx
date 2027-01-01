@@ -115,7 +115,6 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Довідник"
         title="Категорії"
         subtitle="Структура витрат і доходів. Категорії спільні для всіх учасників бюджету."
         actions={

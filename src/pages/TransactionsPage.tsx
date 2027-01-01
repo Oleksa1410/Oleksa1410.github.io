@@ -26,7 +26,6 @@ import {
   currentMonthKey,
   defaultDateForMonth,
   formatDay,
-  formatMonth,
   weekday,
 } from '../lib/dates'
 import { BASE_CURRENCY } from '../lib/currency'
@@ -149,7 +148,6 @@ export function TransactionsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={formatMonth(monthKey)}
         title="Операції"
         subtitle="Усі доходи й витрати сім’ї за вибраний місяць."
         actions={

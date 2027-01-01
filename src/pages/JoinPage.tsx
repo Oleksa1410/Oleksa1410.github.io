@@ -36,7 +36,6 @@ export function JoinPage() {
               <KeyRound size={24} />
             </span>
             <div>
-              <span className="eyebrow">Запрошення</span>
               <h1>Прийміть запрошення</h1>
               <p>
                 Ви увійшли як <strong>{auth.user.email}</strong>. Перевірте
@@ -72,7 +71,6 @@ export function JoinPage() {
           <span className="pill pill-light">Запрошення</span>
         </div>
         <div className="auth-hero-copy">
-          <span className="eyebrow eyebrow-light">Спільний бюджет</span>
           <h1>
             Вас запрошено
             <br />
@@ -96,7 +94,6 @@ export function JoinPage() {
       <section className="auth-panel">
         <div className="auth-card">
           <div className="auth-card-head">
-            <span className="eyebrow">Приєднання</span>
             <h2>Створіть акаунт</h2>
             <p>
               Якщо у вас уже є акаунт, перемкніться на «Увійти». Після цього

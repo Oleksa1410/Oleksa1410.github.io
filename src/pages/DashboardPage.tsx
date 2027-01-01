@@ -144,7 +144,6 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Огляд"
         title="Сімейний бюджет"
         titleSuffix={currentYear}
         subtitle={

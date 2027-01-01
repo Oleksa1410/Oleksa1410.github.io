@@ -96,7 +96,6 @@ export function SavingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Накопичення"
         title="Скарбнички"
         subtitle="Відкладайте кошти на конкретні речі у злотих, євро, доларах або гривнях — і бачте, скільки вже зібрано."
         actions={

@@ -48,7 +48,6 @@ export function BudgetsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={formatMonth(monthKey)}
         title="Бюджети"
         subtitle="Місячні ліміти за категоріями. Вони допомагають помітити перевитрати до того, як вони стануть сюрпризом."
         actions={

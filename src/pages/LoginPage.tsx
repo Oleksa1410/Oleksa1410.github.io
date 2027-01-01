@@ -28,7 +28,6 @@ export function LoginPage() {
         </div>
 
         <div className="auth-hero-copy">
-          <span className="eyebrow eyebrow-light">Один бюджет на двох</span>
           <h1>
             Гроші сім’ї —
             <br />
@@ -82,7 +81,6 @@ export function LoginPage() {
       <section className="auth-panel">
         <div className="auth-card">
           <div className="auth-card-head">
-            <span className="eyebrow">Вхід</span>
             <h2>Повертайтеся до бюджету</h2>
             <p>
               Введіть email і пароль. Якщо ви тут уперше — створіть акаунт і

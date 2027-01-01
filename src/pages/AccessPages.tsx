@@ -43,7 +43,6 @@ export function SetupRequiredPage() {
           <Database size={24} />
         </span>
         <div>
-          <span className="eyebrow">Перший запуск</span>
           <h1>Підключіть Neon</h1>
           <p>
             Застосунок уже зібрано, але йому бракує двох адрес Neon: Auth URL і
@@ -138,7 +137,6 @@ export function IdentityErrorGate() {
           <AlertTriangle size={24} />
         </span>
         <div>
-          <span className="eyebrow">Потрібна перевірка</span>
           <h1>Доступ поки не підтверджено</h1>
           <p>{identityError ?? 'Не вдалося перевірити ваш доступ.'}</p>
         </div>
@@ -199,7 +197,6 @@ export function OwnerSetup() {
           <Sparkles size={24} />
         </span>
         <div>
-          <span className="eyebrow">Перше налаштування</span>
           <h1>Створіть сімейний бюджет</h1>
           <p>
             Це можна зробити лише один раз. Ви станете власником і зможете
@@ -269,7 +266,6 @@ export function InviteGate() {
           <KeyRound size={24} />
         </span>
         <div>
-          <span className="eyebrow">Доступ за запрошенням</span>
           <h1>Приєднайтеся до бюджету</h1>
           <p>
             Ви вже створили акаунт <strong>{user?.email}</strong>, але ще не є

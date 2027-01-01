@@ -99,7 +99,6 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Акаунт"
         title="Налаштування"
         subtitle="Ваш профіль, пароль і вихід із бюджету. Дані сім’ї залишаються спільними."
       />

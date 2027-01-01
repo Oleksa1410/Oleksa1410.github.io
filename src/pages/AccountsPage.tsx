@@ -140,7 +140,6 @@ export function AccountsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Банки й картки"
         title="Рахунки"
         subtitle="Окремий облік залишків на рахунках і картках. Ручні перекази між своїми рахунками не змішуються зі скарбничками."
         actions={
